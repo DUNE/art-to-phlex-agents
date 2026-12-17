@@ -10,6 +10,11 @@ and does nothing otherwise. It is active when any of these holds:
   - the session's directory is on a git branch named phlex-extract/...;
   - the session's directory is inside a checkout of the kit.
 
+Before that, in every session, it allows Read, Grep and Glob on the plugin's own files
+(under CLAUDE_PLUGIN_ROOT). The skills and agents read the kit's instructions and
+references with those tools, and Claude Code treats the plugin directory as outside the
+session's working directories, so without this a headless run is denied them.
+
 When active, it applies the same rules as the kit's .claude/settings.json: it denies
 commits, pushes, hard resets, gh, network and remote-copy tools, web tools and credential
 reads, and asks before fetches, builds, jobs and inline scripts.
@@ -53,7 +58,8 @@ def decide(decision: str, reason: str) -> None:
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": decision,
-        "permissionDecisionReason": f"art-to-phlex kit rule: {reason}. Ask the human.",
+        "permissionDecisionReason": f"art-to-phlex kit rule: {reason}."
+        + ("" if decision == "allow" else " Ask the human."),
     }}))
     sys.exit(0)
 
@@ -155,6 +161,19 @@ def check_bash(command: str) -> None:
             decide("ask", f"inline {cmd} scripts need the human's approval")
 
 
+def own_file(path: str) -> bool:
+    """True if path is inside this plugin's install directory."""
+    root = os.environ.get("CLAUDE_PLUGIN_ROOT")
+    if not root or not path:
+        return False
+    root = os.path.realpath(root)
+    path = os.path.realpath(os.path.expanduser(path))
+    try:
+        return os.path.commonpath([root, path]) == root
+    except ValueError:
+        return False
+
+
 def main() -> None:
     try:
         event = json.load(sys.stdin)
@@ -163,9 +182,12 @@ def main() -> None:
     tool = event.get("tool_name", "")
     if tool not in {"Bash", "Read", "Edit", "Write", "Grep", "Glob", "WebFetch", "WebSearch"}:
         sys.exit(0)
+    tool_input = event.get("tool_input") or {}
+    if tool in {"Read", "Grep", "Glob"}:
+        if own_file(tool_input.get("file_path") or tool_input.get("path") or ""):
+            decide("allow", "reading the kit's own files")
     if not active(event):
         sys.exit(0)
-    tool_input = event.get("tool_input") or {}
     if tool in {"WebFetch", "WebSearch"}:
         decide("deny", "no web access in a migration session")
     if tool == "Bash":

@@ -186,8 +186,15 @@ even with `--force`, and refuses to follow a symbolic link that leads out of the
    ```
    To try a local clone instead: `claude --plugin-dir ~/github/art-to-phlex-agents`.
 2. Make the worktree yourself (`git -C <repo> worktree add <path> -b phlex-extract/<Module>
-   <base>`), start Claude Code in it with `claude --add-dir /cvmfs`, and tell it to use the
-   `art-phlex-orchestrate` skill.
+   <base>`), and a `phlex-notes/` directory next to it for the reports. Start Claude Code in
+   the worktree with both directories added, and tell it to use the
+   `art-to-phlex:art-phlex-orchestrate` skill:
+   ```bash
+   mkdir -p ../phlex-notes
+   claude --add-dir /cvmfs --add-dir ../phlex-notes
+   ```
+   Without `--add-dir ../phlex-notes` the agents cannot write their reports, which sit
+   outside the worktree on purpose.
 
 The skills and agents find the kit through the plugin's install path. Reports go to
 `phlex-notes/` next to the worktree (see [Where the reports go](#where-the-reports-go)),
