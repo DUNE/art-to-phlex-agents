@@ -1,0 +1,11 @@
+{
+  "name": "art-to-phlex",
+  "version": "0.2.0",
+  "description": "Phase 1 of an art-to-Phlex migration for one art module: separate and extract the algorithm, verify, review, test and (if allowed) validate, with a written binding plan. A manager skill and seven subagents; the kit's deny and ask rules apply in migration sessions only.",
+  "author": {
+    "name": "Gavin S. Davies"
+  },
+  "repository": "https://github.com/DUNE/art-to-phlex-agents",
+  "license": "Apache-2.0",
+  "keywords": ["dune", "larsoft", "art", "phlex", "migration", "refactoring"]
+}

@@ -156,7 +156,7 @@ git clone git@github.com:DUNE/art-to-phlex-agents.git ~/github/art-to-phlex-agen
 export KIT=~/github/art-to-phlex-agents
 ```
 
-Then use one of the two methods below.
+Then use one of the methods below. Method C needs no clone.
 
 **Method A: start the agent in the kit.** Use this method for a first try.
 
@@ -176,6 +176,26 @@ Then use one of the two methods below.
 experiment repository stays clean. If a file already exists at a link path, the script stops.
 Use `--force` to replace it. The script never replaces an existing `.claude/settings.local.json`,
 even with `--force`, and refuses to follow a symbolic link that leads out of the project.
+
+**Method C: install the kit as a Claude Code plugin.** No clone, no `KIT`, no links.
+
+1. Add the DUNE marketplace and install the plugin:
+   ```text
+   /plugin marketplace add DUNE/marketplace
+   /plugin install art-to-phlex@dune
+   ```
+   To try a local clone instead: `claude --plugin-dir ~/github/art-to-phlex-agents`.
+2. Make the worktree yourself (`git -C <repo> worktree add <path> -b phlex-extract/<Module>
+   <base>`), start Claude Code in it with `claude --add-dir /cvmfs`, and tell it to use the
+   `art-phlex-orchestrate` skill.
+
+The skills and agents find the kit through the plugin's install path. Reports go to
+`phlex-notes/` next to the worktree (see [Where the reports go](#where-the-reports-go)),
+because the install directory is replaced on every update. The kit's deny and ask rules come
+from a hook, `hooks/guard.py`, that acts only in migration sessions: on a `phlex-extract/`
+branch, in a kit checkout, in one of the kit's subagents, or with `ART_PHLEX_GUARD=1`. Start
+the session in the worktree, so the branch name turns the rules on. Codex and other tools
+still use Method B.
 
 ## Where the reports go
 

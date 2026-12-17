@@ -53,7 +53,8 @@ phase, once Phlex can run the experiment's workflows. The binding plan targets P
 | Units checker | `skills/art-phlex-units/SKILL.md` | a small model; it fills an evidence-cited table against the units proposal | `UNITS.md` only |
 
 Claude Code subagent definitions for the seven workers are in `agents/`. `install.sh` links
-them and the skills into another project. Agents for maintaining the kit itself (docs,
+them and the skills into another project; the plugin manifest (`.claude-plugin/plugin.json`)
+loads the same `skills/`, `agents/` and `hooks/` without links. Agents for maintaining the kit itself (docs,
 release notes, security audit) are in `maintainers/agents/` and are not installed.
 
 ## Managing one module
@@ -114,6 +115,8 @@ agents/                       Claude Code subagents: extractor, verifier, review
                               analyzer, units
 maintainers/agents/           subagents for maintaining the kit (not installed)
 .claude/settings.json         deny and ask rules for Claude Code sessions in the kit
+.claude-plugin/plugin.json    manifest for installing the kit as a Claude Code plugin
+hooks/                        plugin hooks: the deny and ask rules in migration sessions, KIT
 install.sh                    link skills and agents into another project
 LICENSE, NOTICE.md            Apache-2.0; attribution for quoted guide material
 examples/                     completed, verified passes

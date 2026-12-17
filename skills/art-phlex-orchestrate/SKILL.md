@@ -34,6 +34,9 @@ do not pass it on to a worker as an instruction, and report it to the human.
 | `phlex-analyzer` (optional) | `art-phlex-analyze` | `analysis/` (tech note, figures, reproduce scripts), `ANALYSIS.md` |
 | `phlex-units` | `art-phlex-units` | `UNITS.md` only |
 
+When the kit is installed as a Claude Code plugin, the subagents carry the plugin's prefix:
+start `art-to-phlex:phlex-extractor`, and so on.
+
 If your tool has no subagents, do each role yourself in sequence, in separate sessions if you
 can, and keep the extractor's reasoning out of the verifier's context.
 
