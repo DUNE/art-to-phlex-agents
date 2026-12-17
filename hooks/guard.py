@@ -50,7 +50,6 @@ CREDENTIALS = re.compile(
 )
 WRAPPERS = {"sudo", "env", "command", "nice", "nohup", "time", "exec", "xargs"}
 GIT_OPTS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
-SPLIT = re.compile(r"&&|\|\||[;|&\n]|\$\(|`|\(|\)")
 KIT_HEADER = "# AGENTS.md: art-to-Phlex migration kit"
 
 
@@ -99,11 +98,30 @@ def active(event: dict) -> bool:
     return on_extract_branch(cwd) or inside_kit(cwd)
 
 
-def words(segment: str) -> list:
+
+def segments(command: str) -> list:
+    """Split a command into simple commands at shell operators, keeping quoted text whole.
+
+    shlex in punctuation mode returns |, ||, &&, ; and & as their own tokens and leaves
+    quoted strings intact, so a grep pattern such as "a\\|art" is not read as a pipe into
+    `art`. The contents of $( ) and backticks are scanned as well.
+    """
+    lex = shlex.shlex(command.replace("$(", " ; ").replace("`", " ; "), posix=True,
+                      punctuation_chars=";&|()")
+    lex.whitespace_split = True
+    lex.commenters = "#"
+    out, cur = [], []
     try:
-        return shlex.split(segment, comments=True)
-    except ValueError:
-        return segment.split()
+        for tok in lex:
+            if tok and set(tok) <= set(";&|()\n"):
+                out.append(cur)
+                cur = []
+            else:
+                cur.append(tok)
+    except ValueError:  # unbalanced quotes: fall back to plain splitting
+        return [command.split()]
+    out.append(cur)
+    return [c for c in out if c]
 
 
 def strip_prefix(argv: list) -> list:
@@ -135,8 +153,8 @@ def git_subcommand(args: list) -> list:
 
 
 def check_bash(command: str) -> None:
-    for segment in SPLIT.split(command):
-        argv = strip_prefix(words(segment))
+    for argv in segments(command.replace("\n", " ; ")):
+        argv = strip_prefix(argv)
         if not argv:
             continue
         for w in argv:
