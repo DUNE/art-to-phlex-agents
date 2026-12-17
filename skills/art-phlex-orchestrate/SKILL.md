@@ -51,8 +51,11 @@ can, and keep the extractor's reasoning out of the verifier's context.
 2. **Isolate.** Fetch, then create a worktree on a new branch:
    `git -C <repo> worktree add <path> -b phlex-extract/<Module> origin/develop`.
    Don't commit, push, or open pull requests unless the human asks.
-3. **Extract.** Give the extractor: module path, worktree, base ref, notes directory
-   (`$KIT/runs/<repo>-<Module>/`), build policy, `KIT`, the kit version
+3. **Extract.** Choose the notes directory by the order in `$KIT/AGENTS.md` ("Output
+   locations": `PHLEX_NOTES`, then `$KIT/runs/` in a kit checkout, then `phlex-notes/` next
+   to the worktree), create it, and give every worker the same path. Never use a directory
+   inside an installed plugin. Give the extractor: module path, worktree, base ref, notes
+   directory, build policy, `KIT`, the kit version
    (`git -C $KIT describe --always --dirty`), and the model it runs on. Ask for the
    deliverables in `art-phlex-extract` step 8: `MIGRATION_NOTES.md`, `contract.before.txt`,
    `contract.after.txt` and `extraction.patch`.

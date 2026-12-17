@@ -177,13 +177,23 @@ experiment repository stays clean. If a file already exists at a link path, the 
 Use `--force` to replace it. The script never replaces an existing `.claude/settings.local.json`,
 even with `--force`, and refuses to follow a symbolic link that leads out of the project.
 
+## Where the reports go
+
+Each run writes its reports to a notes directory named `<repo>-<Module>`, in the first of
+these places that applies:
+
+1. `$PHLEX_NOTES/`, if you set `PHLEX_NOTES`;
+2. `$KIT/runs/`, if the kit is a git clone (the usual case for Methods A and B);
+3. `phlex-notes/` in the directory that holds the worktree, for example
+   `~/github/dune/worktrees/phlex-notes/` (the plugin install).
+
 ## How a run works
 
 Your main session is the **manager**. It picks the module, makes a git worktree, and gives
 work to five subagents, and to two more if you allow building:
 
 1. **Extractor** (`phlex-extractor`). Applies `art-phlex-extract` in the worktree and writes
-   `runs/<repo>-<Module>/MIGRATION_NOTES.md`.
+   `MIGRATION_NOTES.md` in the notes directory (see [Where the reports go](#where-the-reports-go)).
 2. **Verifier** (`phlex-verifier`). Applies `art-phlex-verify`, reads the change without
    compiling, and writes `VERIFICATION.md` with PASS, PASS WITH NOTES or FAIL.
 3. **Reviewer** (`phlex-reviewer`). Reads the same diff as ordinary C++ (lifetimes, moved-from
@@ -235,7 +245,7 @@ change. Do not use `Co-Authored-By` for an AI tool.
 ## Where the change goes
 
 **To be decided.** A run ends with uncommitted changes in a local worktree of the art-era
-repository and the reports in `runs/<repo>-<Module>/`. Whether those changes go anywhere,
+repository and the reports in the notes directory. Whether those changes go anywhere,
 and where, is a decision for the DUNE Software Lead and Code Management, not for the person running the kit.
 The options are:
 

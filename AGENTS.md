@@ -43,7 +43,7 @@ phase, once Phlex can run the experiment's workflows. The binding plan targets P
 
 | Role | Instructions | Model guidance | May edit |
 |---|---|---|---|
-| Manager (orchestrator) | `skills/art-phlex-orchestrate/SKILL.md` | the strongest available | worktrees and `runs/`; not module source |
+| Manager (orchestrator) | `skills/art-phlex-orchestrate/SKILL.md` | the strongest available | worktrees and the notes directory; not module source |
 | Extractor | `skills/art-phlex-extract/SKILL.md` | a strong model; a mid-tier model worked but needed a second round (compare the v0 and v1 examples) | module, algorithm files, build files, notes |
 | Verifier | `skills/art-phlex-verify/SKILL.md` | strong reasoning, ideally a different model from the extractor | its report only |
 | Reviewer | `agents/phlex-reviewer.md` | strong reasoning | `REVIEW.md` only |
@@ -86,8 +86,14 @@ reach a session started inside an experiment repository after `install.sh`.
 - **Source on CVMFS.** Every role may read `/cvmfs`; UPS products there ship their source,
   externals included (`skills/art-phlex-extract/references/source-on-cvmfs.md`). Read the
   release's versions, not the newest.
-- **Output locations.** `runs/` is scratch output and is gitignored; curated, verified passes
-  go to `examples/`.
+- **Output locations.** A run's reports go to its notes directory, chosen in this order:
+  1. `$PHLEX_NOTES/<repo>-<Module>/` when `PHLEX_NOTES` is set;
+  2. `$KIT/runs/<repo>-<Module>/` when the kit is a git checkout (`$KIT/.git` exists);
+     `runs/` is gitignored;
+  3. otherwise `<directory that holds the worktree>/phlex-notes/<repo>-<Module>/`.
+
+  Never write inside an installed plugin's directory: Claude Code replaces it on every
+  update. Curated, verified passes go to `examples/`.
 
 ## Layout
 
@@ -109,7 +115,7 @@ maintainers/agents/           subagents for maintaining the kit (not installed)
 install.sh                    link skills and agents into another project
 LICENSE, NOTICE.md            Apache-2.0; attribution for quoted guide material
 examples/                     completed, verified passes
-runs/                         working output (gitignored)
+runs/                         working output in a kit checkout (gitignored)
 ```
 
 ## Working on the kit itself
