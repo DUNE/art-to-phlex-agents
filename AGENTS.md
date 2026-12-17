@@ -80,8 +80,10 @@ reach a session started inside an experiment repository after `install.sh`.
   only), and only inside the container it was given.
   In Claude Code, the kit's `.claude/settings.json` backs this up: it denies `git commit`,
   `git push`, `gh`, network tools and reads of credential files, and asks before fetches,
-  build tools (`make`, `cmake`, `ctest`, `mrb`, `spack`, compilers) and inline scripts. The
-  rules are pattern matches, not a sandbox. Do not look for ways round them; ask the human.
+  build tools (`make`, `cmake`, `ctest`, `mrb`, `spack`, compilers) and inline scripts. A
+  plugin install cannot set permission rules, so `hooks/guard.py` applies the same rules
+  there, in migration sessions only (a `phlex-extract/` branch, a kit checkout, a kit
+  subagent, or `ART_PHLEX_GUARD=1`). The rules are pattern matches, not a sandbox. Do not look for ways round them; ask the human.
   Other tools rely on the instructions alone.
 - **Source on CVMFS.** Every role may read `/cvmfs`; UPS products there ship their source,
   externals included (`skills/art-phlex-extract/references/source-on-cvmfs.md`). Read the

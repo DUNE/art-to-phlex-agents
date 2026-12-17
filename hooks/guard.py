@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""PreToolUse guard for art-to-Phlex sessions, used when the kit is installed as a plugin.
+
+A plugin cannot set permission rules, and a plugin hook runs in every session where the
+plugin is enabled. So this hook first decides whether the session is a migration session,
+and does nothing otherwise. It is active when any of these holds:
+
+  - ART_PHLEX_GUARD=1 in the environment;
+  - the tool call comes from one of the kit's subagents (agent type containing "phlex-");
+  - the session's directory is on a git branch named phlex-extract/...;
+  - the session's directory is inside a checkout of the kit.
+
+When active, it applies the same rules as the kit's .claude/settings.json: it denies
+commits, pushes, hard resets, gh, network and remote-copy tools, web tools and credential
+reads, and asks before fetches, builds, jobs and inline scripts.
+
+These are pattern matches on simply split commands, not a sandbox. Standard library only,
+Python 3.8 or later.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+
+DENY_COMMANDS = {
+    "gh", "curl", "wget", "nc", "ncat", "ssh", "scp", "sftp", "rsync", "xrdcp", "ifdh",
+    "gfal-copy",
+}
+ASK_COMMANDS = {
+    "make", "cmake", "ctest", "ninja", "mrb", "spack", "g++", "gcc", "c++", "cc", "clang++",
+    "clang", "art", "lar",
+}
+DENY_GIT = {"commit", "push", "send-email"}
+ASK_GIT = {"fetch", "pull", "clone", "remote"}
+INLINE_SCRIPT = {"python": "-c", "python3": "-c", "bash": "-c", "sh": "-c"}
+CREDENTIALS = re.compile(
+    r"(^|/)\.ssh(/|$)|(^|/)\.globus(/|$)|(^|/)\.netrc$|(^|/)x509up_[^/]*$|(^|/)krb5cc_[^/]*$"
+)
+WRAPPERS = {"sudo", "env", "command", "nice", "nohup", "time", "exec", "xargs"}
+GIT_OPTS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
+SPLIT = re.compile(r"&&|\|\||[;|&\n]|\$\(|`|\(|\)")
+KIT_HEADER = "# AGENTS.md: art-to-Phlex migration kit"
+
+
+def decide(decision: str, reason: str) -> None:
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": decision,
+        "permissionDecisionReason": f"art-to-phlex kit rule: {reason}. Ask the human.",
+    }}))
+    sys.exit(0)
+
+
+def inside_kit(path: str) -> bool:
+    path = os.path.abspath(path)
+    while True:
+        agents = os.path.join(path, "AGENTS.md")
+        if os.path.isfile(agents):
+            try:
+                with open(agents, encoding="utf-8") as f:
+                    if f.readline().startswith(KIT_HEADER):
+                        return True
+            except OSError:
+                pass
+        parent = os.path.dirname(path)
+        if parent == path:
+            return False
+        path = parent
+
+
+def on_extract_branch(cwd: str) -> bool:
+    try:
+        out = subprocess.run(["git", "-C", cwd, "branch", "--show-current"],
+                             capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return out.stdout.strip().startswith("phlex-extract/")
+
+
+def active(event: dict) -> bool:
+    if os.environ.get("ART_PHLEX_GUARD") == "1":
+        return True
+    if "phlex-" in str(event.get("agent_type") or ""):
+        return True
+    cwd = event.get("cwd") or os.getcwd()
+    return on_extract_branch(cwd) or inside_kit(cwd)
+
+
+def words(segment: str) -> list:
+    try:
+        return shlex.split(segment, comments=True)
+    except ValueError:
+        return segment.split()
+
+
+def strip_prefix(argv: list) -> list:
+    i = 0
+    while i < len(argv):
+        w = argv[i]
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", w):
+            i += 1
+        elif os.path.basename(w) in WRAPPERS:
+            i += 1
+            while i < len(argv) and argv[i].startswith("-"):
+                i += 1
+        else:
+            break
+    return argv[i:]
+
+
+def git_subcommand(args: list) -> list:
+    """The git subcommand and what follows it, skipping global options."""
+    i = 0
+    while i < len(args):
+        if args[i] in GIT_OPTS_WITH_VALUE:
+            i += 2
+        elif args[i].startswith("-"):
+            i += 1
+        else:
+            return args[i:]
+    return []
+
+
+def check_bash(command: str) -> None:
+    for segment in SPLIT.split(command):
+        argv = strip_prefix(words(segment))
+        if not argv:
+            continue
+        for w in argv:
+            if CREDENTIALS.search(os.path.expanduser(w)):
+                decide("deny", f"no reading credential files ({w})")
+        cmd = os.path.basename(argv[0])
+        if cmd == "git":
+            rest = git_subcommand(argv[1:])
+            sub = rest[0] if rest else ""
+            if sub in DENY_GIT:
+                decide("deny", f"agents never run git {sub}")
+            if sub == "reset" and "--hard" in rest:
+                decide("deny", "agents never run git reset --hard")
+            if sub in ASK_GIT:
+                decide("ask", f"git {sub} reaches the network")
+            continue
+        if cmd in DENY_COMMANDS:
+            decide("deny", f"{cmd} is a network or publishing tool")
+        if cmd in ASK_COMMANDS:
+            decide("ask", f"{cmd} builds or runs jobs; the human sets the build policy")
+        if INLINE_SCRIPT.get(cmd) in argv[1:2]:
+            decide("ask", f"inline {cmd} scripts need the human's approval")
+
+
+def main() -> None:
+    try:
+        event = json.load(sys.stdin)
+    except (json.JSONDecodeError, ValueError):
+        sys.exit(0)
+    tool = event.get("tool_name", "")
+    if tool not in {"Bash", "Read", "Edit", "Write", "Grep", "Glob", "WebFetch", "WebSearch"}:
+        sys.exit(0)
+    if not active(event):
+        sys.exit(0)
+    tool_input = event.get("tool_input") or {}
+    if tool in {"WebFetch", "WebSearch"}:
+        decide("deny", "no web access in a migration session")
+    if tool == "Bash":
+        check_bash(tool_input.get("command", ""))
+    else:
+        path = tool_input.get("file_path") or tool_input.get("path") or ""
+        if CREDENTIALS.search(os.path.expanduser(path)):
+            decide("deny", f"no reading credential files ({path})")
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()
