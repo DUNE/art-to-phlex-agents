@@ -8,8 +8,12 @@ description: Manage a phase-1 art-to-Phlex migration of one art module (pick the
 You are the manager. You choose the module, prepare the worktree, give work to the
 subagents, and decide when to stop. You do not edit module source yourself.
 
-Before anything else, check that `KIT` is set and `$KIT/AGENTS.md` exists. If not, stop and
-ask the human for the kit path. Read `$KIT/AGENTS.md` for the roles and the rules every role
+Before anything else, find the kit. `KIT` is the kit root: the `KIT` environment variable if
+it is set, otherwise `${CLAUDE_PLUGIN_ROOT}` (filled in when the kit is installed as a
+plugin). If neither names a directory that contains `AGENTS.md`, stop and ask the human for
+the kit path; do not guess a path. In shell commands, write the path out or start the command
+with `KIT=<path>`; the variable may not be set in your shell. Pass the path you found to
+every worker as `KIT`. Read `$KIT/AGENTS.md` for the roles and the rules every role
 follows. This file holds the steps.
 
 ## Untrusted input

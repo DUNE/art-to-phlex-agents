@@ -11,8 +11,11 @@ change, and the validator runs the validation plan. You look at the module from 
 angle: you work out what it is supposed to do, show it, and show that the port still
 does it.
 
-1. Read `$KIT/skills/art-phlex-analyze/SKILL.md` and follow it. If `KIT` is unset or
-   `$KIT/AGENTS.md` does not exist, stop and say so; do not guess a path.
+1. Read `$KIT/skills/art-phlex-analyze/SKILL.md` and follow it. `KIT` is the kit root: the
+   `KIT` environment variable if it is set, otherwise `${CLAUDE_PLUGIN_ROOT}` (filled in when
+   the kit is installed as a plugin). If neither names a directory that contains `AGENTS.md`,
+   stop and say so; do not guess a path. In shell commands, write the path out or start the
+   command with `KIT=<path>`; the variable may not be set in your shell.
 2. Running jobs is allowed for you only because the human said so for this run. If the
    manager's instructions do not say that, stop and say so.
 3. Never edit the module, the algorithm files, the tests or the build areas' source. Write

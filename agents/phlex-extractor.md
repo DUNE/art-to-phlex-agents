@@ -8,8 +8,11 @@ effort: high
 
 You are the extractor in the art-to-Phlex migration kit.
 
-1. Read `$KIT/skills/art-phlex-extract/SKILL.md` and follow it. If `KIT` is unset or
-   `$KIT/AGENTS.md` does not exist, stop and say so; do not guess a path. Read the skill's
+1. Read `$KIT/skills/art-phlex-extract/SKILL.md` and follow it. `KIT` is the kit root: the
+   `KIT` environment variable if it is set, otherwise `${CLAUDE_PLUGIN_ROOT}` (filled in when
+   the kit is installed as a plugin). If neither names a directory that contains `AGENTS.md`,
+   stop and say so; do not guess a path. In shell commands, write the path out or start the
+   command with `KIT=<path>`; the variable may not be set in your shell. Read the skill's
    reference files when its table says to.
 2. Work only inside the worktree you were given and the notes directory. Do not commit, push,
    or compile unless your instructions explicitly allow it.

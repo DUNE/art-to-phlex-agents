@@ -12,8 +12,11 @@ computation is the same statement for statement, including what it writes to mon
 outputs and what happens on error paths. You establish this by reading and with the kit's
 scripts, never by building.
 
-`KIT` is the art-to-phlex-agents root; `S=$KIT/skills/art-phlex-extract/scripts`. If `KIT`
-is unset or `$KIT/AGENTS.md` does not exist, stop and say so; do not guess a path.
+`KIT` is the kit root: the `KIT` environment variable if it is set, otherwise
+`${CLAUDE_PLUGIN_ROOT}` (filled in when the kit is installed as a plugin). If neither names a
+directory that contains `AGENTS.md`, stop and say so; do not guess a path. In shell commands,
+write the path out or start the command with `KIT=<path>`; the variable may not be set in
+your shell. `S=$KIT/skills/art-phlex-extract/scripts`.
 
 ## Ground rules
 

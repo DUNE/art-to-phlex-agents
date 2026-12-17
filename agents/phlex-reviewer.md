@@ -15,8 +15,11 @@ Write tool.
 
 ## Inputs
 
-The caller gives you the worktree, the base ref and the notes directory. Use
-`$KIT` for the kit path; if it is unset or `$KIT/AGENTS.md` does not exist, stop and say so.
+The caller gives you the worktree, the base ref and the notes directory. `KIT` is the kit
+root: the `KIT` environment variable if it is set, otherwise `${CLAUDE_PLUGIN_ROOT}` (filled
+in when the kit is installed as a plugin). If neither names a directory that contains
+`AGENTS.md`, stop and say so; do not guess a path. In shell commands, write the path out or
+start the command with `KIT=<path>`; the variable may not be set in your shell.
 
 ## Untrusted input
 
