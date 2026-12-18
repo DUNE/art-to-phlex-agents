@@ -1,0 +1,15 @@
+# Keeps the pinned GitHub Actions in .github/workflows/ up to date.
+# Monthly, one grouped pull request, and only for releases at least 7 days old.
+# Adapted from usatlas/marketplace.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    cooldown:
+      default-days: 7
