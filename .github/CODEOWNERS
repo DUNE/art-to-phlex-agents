@@ -2,14 +2,14 @@
 # requires one approval from the owner of the files a pull request touches.
 # The last matching pattern wins.
 
-*                   @gavinsdavies
+*                   @DUNE/agent-skills-maintainers
 
 # CI, Dependabot and the pull request template
-/.github/           @gavinsdavies
+/.github/           @DUNE/agent-skills-maintainers
 
 # Copies of shared skills: change them in DUNE/marketplace, then run
 # maintainers/sync-shared-skills.sh. CI fails if the copies drift.
-/skills/dune-pr-disclosure/ @gavinsdavies
-/skills/plain-language/     @gavinsdavies
-/skills/explain-ste/        @gavinsdavies
-/maintainers/               @gavinsdavies
+/skills/dune-pr-disclosure/ @DUNE/agent-skills-maintainers
+/skills/plain-language/     @DUNE/agent-skills-maintainers
+/skills/explain-ste/        @DUNE/agent-skills-maintainers
+/maintainers/               @DUNE/agent-skills-maintainers
