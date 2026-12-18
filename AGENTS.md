@@ -142,7 +142,8 @@ These rules apply when the task is to change the kit, not to migrate a module.
 - `dune-pr-disclosure`, `plain-language` and `explain-ste` are copies; their source is
   the DUNE marketplace (`DUNE/marketplace`). Change them there first, then run
   `maintainers/sync-shared-skills.sh <marketplace-dir>` and commit the copies with
-  `maintainers/shared-skills.lock`. `--check` reports a copy that has drifted.
+  `maintainers/shared-skills.lock`. `--check` reports a copy that has drifted; CI
+  (`.github/workflows/check.yml`) runs it on every pull request and every Monday.
 - The scripts stay standard-library Python 3.8+. After a change, re-run `contract` on
   the `examples/dunereco-*/` sources and check the output still matches `contract.before.txt`.
 - Changes go through a branch and a pull request, using `.github/PULL_REQUEST_TEMPLATE.md`.
