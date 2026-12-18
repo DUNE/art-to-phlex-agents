@@ -116,12 +116,13 @@ skills/art-phlex-extract/     pass-1 skill: SKILL.md, references/, scripts/, tem
 skills/art-phlex-verify/      static verification skill
 skills/art-phlex-test/        characterization unit tests for the extracted algorithm
 skills/art-phlex-analyze/     tech note: how the original works, evidence the port reproduces it
-skills/explain-ste/           ASD-STE100 writing skill, for hand-offs
+skills/plain-language/        writing style for SUMMARY.md and the hand-off (ISO 24495-1)
+skills/explain-ste/           stricter ASD-STE100 style, on request
 skills/dune-pr-disclosure/    AI disclosure trailer for commits and footer for the pull request
 .github/                      pull request template for the kit
 agents/                       Claude Code subagents: extractor, verifier, reviewer, tester, validator,
                               analyzer, units
-maintainers/agents/           subagents for maintaining the kit (not installed)
+maintainers/                  subagents for maintaining the kit, and the shared-skill sync (not installed)
 .claude/settings.json         deny and ask rules for Claude Code sessions in the kit
 .claude-plugin/plugin.json    manifest for installing the kit as a Claude Code plugin
 hooks/                        plugin hooks: the deny and ask rules in migration sessions, KIT
@@ -138,6 +139,10 @@ These rules apply when the task is to change the kit, not to migrate a module.
 - When the guide or Phlex changes, update `skills/*/references/` first, then the skills,
   then `README.md`. Record the guide commit and Phlex release in `NOTICE.md` and in the
   header of `binding-crosswalk.md`.
+- `dune-pr-disclosure`, `plain-language` and `explain-ste` are copies; their source is
+  the DUNE marketplace (`DUNE/marketplace`). Change them there first, then run
+  `maintainers/sync-shared-skills.sh <marketplace-dir>` and commit the copies with
+  `maintainers/shared-skills.lock`. `--check` reports a copy that has drifted.
 - The scripts stay standard-library Python 3.8+. After a change, re-run `contract` on
   the `examples/dunereco-*/` sources and check the output still matches `contract.before.txt`.
 - Changes go through a branch and a pull request, using `.github/PULL_REQUEST_TEMPLATE.md`.

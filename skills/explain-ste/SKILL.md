@@ -26,4 +26,4 @@ The official STE dictionary has about 900 approved words, each with one approved
 
 ## Output
 
-Return the rewritten text. Add a short note only for terms you could not simplify. Do not include a "what changed" list unless asked. Follow the user's rule on no em-dashes.
+Return the rewritten text. Add a short note only for terms you could not simplify. Do not include a "what changed" list unless asked. Follow any house style the user gives, such as no em-dashes.

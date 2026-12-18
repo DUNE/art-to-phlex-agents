@@ -28,6 +28,12 @@ reports in `examples/verifier-mutation-test/`, contain code moved from
 file is the same at both), which is licensed under the Apache License, Version 2.0. The
 patches and notes are modified from that source.
 
+`skills/plain-language/SKILL.md` adapts parts of
+[iso-24495-skill](https://github.com/danyuchn/iso-24495-skill) v0.1.0, Copyright (c) 2026
+Dustin Yuchen Teng, under the MIT License. The licence text and what was adapted are in
+`skills/plain-language/NOTICE.md`. The skill paraphrases ISO 24495-1:2023 and quotes only
+its clause titles.
+
 Everything else in this repository (workflow, skills text outside quoted passages,
 `references/larsoft-boundary-patterns.md`, scripts, templates, agent definitions) was written
 for this kit. It is Copyright © 2026 FERMI NATIONAL ACCELERATOR LABORATORY for the benefit of
