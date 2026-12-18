@@ -1,0 +1,38 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays: catch skills changed in the marketplace since the last sync
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  check:
+    name: Plugin and shared skills
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # checkout the repositories
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out DUNE/marketplace, the source of the shared skills
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: DUNE/marketplace
+          path: .marketplace
+          persist-credentials: false
+
+      - name: Shared skills match the marketplace
+        run: maintainers/sync-shared-skills.sh --check .marketplace
+
+      - name: Claude Code plugin validation
+        run: npx --yes @anthropic-ai/claude-code plugin validate .

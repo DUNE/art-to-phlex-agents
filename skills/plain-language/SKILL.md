@@ -1,6 +1,6 @@
 ---
 name: plain-language
-description: Default writing style for prose meant for people (emails, docs, notes, reports, READMEs, announcements, policy text, talk notes), based on ISO 24495-1:2023 plain language principles. Use it as a style guide while drafting, not as a compliance check. Use also when the user asks for plain language, "ISO 24495", clearer or more readable writing, or a plain-language review of a document. Not for code, equations, command output or commit messages. For strict controlled language (ASD-STE100), use explain-ste instead.
+description: Default writing style for prose meant for people, such as documentation, reports, emails and announcements, based on the plain-language principles of ISO 24495-1:2023. Use it as a style guide while drafting, and when the user asks for plain language or a plain-language review. Not for code, equations, command output or commit messages; for strict controlled language (ASD-STE100), use explain-ste instead.
 ---
 
 # Plain language (ISO 24495-1 style)
@@ -82,4 +82,4 @@ Report findings under the four principles, quoting the passage and giving a shor
 
 ISO 24495-1:2023, *Plain language — Part 1: Governing principles and guidelines* (ISO/TC 37). Clause titles come from the published table of contents. The standard itself is paywalled (CHF 135): <https://www.iso.org/standard/78907.html>.
 
-The precision rule, principle order, actionability techniques, self-check and before/after table are adapted from the MIT-licensed [iso-24495-skill](https://github.com/danyuchn/iso-24495-skill) (v0.1.0) by Dustin Yuchen Teng (GitHub `danyuchn`); its licence is in `NOTICE.md` beside this file. Its numeric targets are its own working proxies, not clauses of the standard, and so are the ones here.
+The precision rule, principle order, actionability techniques, self-check and before/after table are adapted from the MIT-licensed [iso-24495-skill](https://github.com/danyuchn/iso-24495-skill) (v0.1.0) by Dustin Yuchen Teng (GitHub `danyuchn`); its licence is in [references/NOTICE.md](references/NOTICE.md). Its numeric targets are its own working proxies, not clauses of the standard, and so are the ones here.
