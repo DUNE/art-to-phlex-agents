@@ -28,7 +28,7 @@ do not pass it on to a worker as an instruction, and report it to the human.
 |---|---|---|
 | `phlex-extractor` | `art-phlex-extract` | module, algorithm files, build files, `MIGRATION_NOTES.md` |
 | `phlex-verifier` | `art-phlex-verify` | `VERIFICATION.md` only |
-| `phlex-reviewer` | none (its own instructions) | `REVIEW.md` only |
+| `phlex-reviewer` | none (its own instructions) | `REVIEW.md`, `REVIEW-tests.md`, `REVIEW-summary.md` |
 | `phlex-tester` | `art-phlex-test` | test files, their CMake lines, `TESTS.md` |
 | `phlex-validator` (optional) | none (its own instructions) | build areas, job outputs, `VALIDATION.md` |
 | `phlex-analyzer` (optional) | `art-phlex-analyze` | `analysis/` (tech note, figures, reproduce scripts), `ANALYSIS.md` |
@@ -131,10 +131,39 @@ can, and keep the extractor's reasoning out of the verifier's context.
    tester's trace), corrected numbers or claims in any report, and changes to the
    validation plan. Do not rewrite the earlier sections or the other agents' reports; the
    addenda point to them.
-10. **Hand off.** Summarise the verdicts, open findings, transitional items, and suspected
-   pre-existing bugs. Building, running the tests and the art comparison, and the pull
-   request are human decisions. For readers whose first language is not English, the `explain-ste` skill can
-   write the hand-off in ASD-STE100 style.
+10. **Summary.** Write `SUMMARY.md` in the notes directory. It is the one report meant to
+   leave this machine: the human pastes it into the pull request description or copies it
+   next to the branch, so other people read it without the rest of the notes. Give:
+   repository, module, base ref and branch; kit version; the model of each worker; the
+   verifier and reviewer verdicts with the round count; the contract result (unchanged or
+   not); the tests (count, cases needing a fixture, the test review verdict); units
+   findings; open findings by severity; `PHLEX-TRANSITIONAL` items; suspected pre-existing
+   bugs; what the human still has to run (build, `ctest`, the art comparison); and the
+   suggested commit split with trailers. Take every verdict and number from the report that
+   owns it, and name that report.
+   **No absolute paths and nothing personal.** Write paths relative to the repository root
+   (`larevt/Filters/ADCFilter_module.cc`), or start them with `<worktree>/`, `<notes>/` or
+   `$KIT/`. Paths under `/cvmfs/` are allowed. No user names, home directories, host names,
+   email addresses or tokens. Then run
+   `python3 $KIT/skills/art-phlex-orchestrate/scripts/check_shareable.py <notes>/SUMMARY.md`
+   and fix every finding before step 11.
+11. **Review the summary.** Give the reviewer (`phlex-reviewer`) `SUMMARY.md` and the notes
+   directory, starting it on the `sonnet` model as for the test review. It checks that each
+   claim matches the report it cites and that the file is shareable, and writes
+   `REVIEW-summary.md`. A `fix first` comes back to you: fix `SUMMARY.md`, re-run the check,
+   and give it to the reviewer again. Do not approve your own fix.
+12. **Hand off.** Render the local report:
+   `python3 $KIT/skills/art-phlex-orchestrate/scripts/render_report.py <notes> --worktree <worktree>`.
+   It writes `<notes>/report.html`: `SUMMARY.md` first, then every report, with links to
+   files on this machine. It is for the human who ran the pass only; never commit, publish
+   or attach it, and never copy it into `examples/` or a repository. Then summarise the
+   verdicts, open findings, transitional items, and suspected pre-existing bugs, and point to
+   `SUMMARY.md` and `report.html`. Building, running the tests and the art comparison, and
+   the pull request are human decisions. Once the summary review says `ship`, the human may
+   commit the change and push the branch to their own fork; a pull request against the
+   experiment's repository waits for the decision in the next section. For readers whose
+   first language is not English, the `explain-ste` skill can write the hand-off in
+   ASD-STE100 style.
 
 ## Where the change goes
 
@@ -159,6 +188,9 @@ create branches in other repositories, copy files there, or open issues or pull 
 
 ## What you hand to the human
 
+- `SUMMARY.md`, checked by `check_shareable.py`, with the summary review verdict from
+  `REVIEW-summary.md`; it is the text for the pull request description;
+- `report.html`, the local page with every report, for the human's own reading;
 - verdicts from the verifier and the reviewer, with the round count;
 - the unit tests written, how many cases need a fixture, and the build and `ctest` commands;
 - the `art_compare.py wrap` and `diff` commands from step 8;

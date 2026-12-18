@@ -4,3 +4,6 @@ __pycache__/
 .venv/
 .DS_Store
 *.swp
+
+# Local-only run report (render_report.py); share SUMMARY.md instead
+report.html

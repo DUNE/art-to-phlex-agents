@@ -214,6 +214,18 @@ these places that applies:
 3. `phlex-notes/` in the directory that holds the worktree, for example
    `~/github/dune/worktrees/phlex-notes/` (the plugin install).
 
+Two files in it are written for reading at the end:
+
+- `SUMMARY.md`, the shareable summary. It has no absolute paths, user names or host names
+  (the manager checks it with `check_shareable.py`, and the reviewer checks it against the
+  other reports). Paste it into the pull request description.
+- `report.html`, a local page with the summary first and every report below it, linked to
+  the files on your machine. Open it in a browser. Do not commit, publish or attach it.
+
+When the summary review (`REVIEW-summary.md`) says `ship`, you can commit the change and push
+the branch to your fork. A pull request against the experiment's repository waits for the
+decision described in the hand-off's **Where the change goes** section.
+
 ## How a run works
 
 Your main session is the **manager**. It picks the module, makes a git worktree, and gives
@@ -246,6 +258,9 @@ work to five subagents, and to two more if you allow building:
    Phase 1 changes no units. An extraction that changes units, conversions or numeric types
    goes back to the extractor; other findings feed the binding plan. Pre-existing lossy
    conversions are recorded and preserved.
+
+At the end the manager writes `SUMMARY.md`, the reviewer checks it (`REVIEW-summary.md`), and
+the manager renders the local `report.html`; see [Where the reports go](#where-the-reports-go).
 
 The verifier, reviewer and units checker read the source and write separate reports, so the
 manager runs them in parallel. The units proposal is not yet adopted.
