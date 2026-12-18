@@ -160,12 +160,12 @@ The change itself is left uncommitted in the worktree. Then:
 | `skills/art-phlex-orchestrate/` | the manager's steps; `check_shareable.py` and `render_report.py` |
 | `skills/art-phlex-extract/` | the phase-1 skill: references condensed from the guide, LArSoft and DUNE patterns, templates, scripts |
 | `skills/art-phlex-verify/`, `art-phlex-test/`, `art-phlex-units/`, `art-phlex-analyze/` | the verifier, tester, units checker and analyzer |
-| `skills/dune-pr-disclosure/`, `explain-ste/` | the AI disclosure; hand-offs in ASD-STE100 style |
+| `skills/plain-language/`, `explain-ste/`, `dune-pr-disclosure/` | the writing style for the summary and hand-off (ISO 24495-1), a stricter ASD-STE100 style on request, and the AI disclosure; copied from the DUNE marketplace |
 | `agents/` | Claude Code subagent definitions for the seven workers |
 | `.claude/settings.json`, `hooks/` | deny and ask rules, for a clone and for a plugin install |
 | `.claude-plugin/plugin.json`, `install.sh` | Method C and Method B |
 | `examples/` | finished, verified passes on real modules |
-| `maintainers/agents/` | subagents for looking after the kit itself (not installed) |
+| `maintainers/` | subagents for looking after the kit, and `sync-shared-skills.sh` (not installed) |
 
 The scripts in `skills/art-phlex-extract/scripts/` need Python 3.8 or newer and nothing else,
 except where noted:

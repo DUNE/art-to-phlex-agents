@@ -146,7 +146,10 @@ can, and keep the extractor's reasoning out of the verifier's context.
    findings; open findings by severity; `PHLEX-TRANSITIONAL` items; suspected pre-existing
    bugs; what the human still has to run (build, `ctest`, the art comparison); and the
    suggested commit split with trailers. Take every verdict and number from the report that
-   owns it, and name that report.
+   owns it, and name that report. Write it in the style of the `plain-language` skill, for
+   a reviewer who knows C++ and art but has not seen the run: the verdicts and open
+   findings first, every fact, number and hedge kept (PASS WITH NOTES stays PASS WITH
+   NOTES; work nobody ran stays not run).
    **No absolute paths and nothing personal.** Write paths relative to the repository root
    (`larevt/Filters/ADCFilter_module.cc`), or start them with `<worktree>/`, `<notes>/` or
    `$KIT/`. Paths under `/cvmfs/` are allowed. No user names, home directories, host names,
@@ -167,9 +170,10 @@ can, and keep the extractor's reasoning out of the verifier's context.
    `SUMMARY.md` and `report.html`. Building, running the tests and the art comparison, and
    the pull request are human decisions. Once the summary review says `ship`, the human may
    commit the change and push the branch to their own fork; a pull request against the
-   experiment's repository waits for the decision in the next section. For readers whose
-   first language is not English, the `explain-ste` skill can write the hand-off in
-   ASD-STE100 style.
+   experiment's repository waits for the decision in the next section. Write the hand-off
+   in the `plain-language` style too. Use the stricter `explain-ste` (ASD-STE100) only
+   when the human asks, for example for build and comparison steps meant for readers whose
+   first language is not English.
 
 ## Where the change goes
 

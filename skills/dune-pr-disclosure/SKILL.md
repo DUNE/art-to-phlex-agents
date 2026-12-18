@@ -10,7 +10,7 @@ description: Add AI disclosure to DUNE commits and pull requests - a Generated-w
 End the pull request description with one line:
 
 - `🤖 Generated with <tool> (<model>)` when the model wrote the change and the person reviewed
-  it. A phase-1 art-to-Phlex pass made by the extractor agent is this case.
+  it. A phase-1 art-to-Phlex pass made by the kit's extractor agent is this case.
 - `🤖 Assisted by <tool> (<model>)` when the person wrote or substantially reworked the
   change with AI help.
 
@@ -37,8 +37,11 @@ or `Assisted-by: <tool> (<model>)`. Use exactly these keys so that `git log
 --grep='^Generated-with:'` and `git interpret-trailers` find them. No emoji in trailers.
 
 Do not use `Co-Authored-By` for an AI tool; the tool is not an author. If the tool adds that
-trailer automatically, turn it off (in Claude Code, set `attribution.commit` to `""`, as the
-kit's `.claude/settings.json` does) and add the trailer above instead.
+trailer automatically, turn it off (in Claude Code, set `attribution.commit` to `""` in
+`.claude/settings.json`) and add the trailer above instead.
+
+If the user's own instructions forbid AI trailers, say so and ask which rule applies in this
+repository. Do not silently pick one.
 
 With squash merging, keep the trailer in the squashed commit message.
 

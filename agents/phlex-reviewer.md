@@ -40,6 +40,8 @@ things and write `REVIEW-summary.md`:
   report it cites (`VERIFICATION.md`, `REVIEW.md`, `TESTS.md`, `UNITS.md` and the others in
   the notes directory). Nothing is stronger than its source: an open finding is not shown
   as fixed, and work nobody ran (build, `ctest`, the art comparison) is not shown as done.
+  Nothing was dropped either: every blocker, major, open question and suspected
+  pre-existing bug in the reports appears in the summary, with its condition or hedge.
 - **Shareable.** Run
   `python3 $KIT/skills/art-phlex-orchestrate/scripts/check_shareable.py <notes>/SUMMARY.md`
   and also read the file yourself: no absolute paths (except under `/cvmfs/`), user names,
