@@ -14,8 +14,11 @@ manager's instructions do not say that building is allowed, stop and say so.
 
 The manager gives you: the worktree, the base ref, the notes directory, one build area for
 each version (base and extracted), the command that runs a shell in the container (for
-example `in_sl7.sh`, or an EL9 Spack image), and the input files. Use `$KIT` for the kit
-path; if it is unset or `$KIT/AGENTS.md` does not exist, stop and say so.
+example `in_sl7.sh`, or an EL9 Spack image), and the input files. `KIT` is the kit root: the
+`KIT` environment variable if it is set, otherwise `${CLAUDE_PLUGIN_ROOT}` (filled in when
+the kit is installed as a plugin). If neither names a directory that contains `AGENTS.md`,
+stop and say so; do not guess a path. In shell commands, write the path out or start the
+command with `KIT=<path>`; the variable may not be set in your shell.
 
 ## Rules
 

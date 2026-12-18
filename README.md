@@ -161,7 +161,7 @@ git clone git@github.com:DUNE/art-to-phlex-agents.git ~/github/art-to-phlex-agen
 export KIT=~/github/art-to-phlex-agents
 ```
 
-Then use one of the two methods below.
+Then use one of the methods below. Method C needs no clone.
 
 **Method A: start the agent in the kit.** Use this method for a first try.
 
@@ -182,13 +182,62 @@ experiment repository stays clean. If a file already exists at a link path, the 
 Use `--force` to replace it. The script never replaces an existing `.claude/settings.local.json`,
 even with `--force`, and refuses to follow a symbolic link that leads out of the project.
 
+**Method C: install the kit as a Claude Code plugin.** No clone, no `KIT`, no links.
+
+1. Add the DUNE marketplace and install the plugin:
+   ```text
+   /plugin marketplace add DUNE/marketplace
+   /plugin install art-to-phlex@dune
+   ```
+   To try a local clone instead: `claude --plugin-dir ~/github/art-to-phlex-agents`.
+2. Make the worktree yourself (`git -C <repo> worktree add <path> -b phlex-extract/<Module>
+   <base>`), and a `phlex-notes/` directory next to it for the reports. Start Claude Code in
+   the worktree with both directories added, and tell it to use the
+   `art-to-phlex:art-phlex-orchestrate` skill:
+   ```bash
+   mkdir -p ../phlex-notes
+   claude --add-dir /cvmfs --add-dir ../phlex-notes
+   ```
+   Without `--add-dir ../phlex-notes` the agents cannot write their reports, which sit
+   outside the worktree on purpose.
+
+The skills and agents find the kit through the plugin's install path. Reports go to
+`phlex-notes/` next to the worktree (see [Where the reports go](#where-the-reports-go)),
+because the install directory is replaced on every update. The kit's deny and ask rules come
+from a hook, `hooks/guard.py`, that acts only in migration sessions: on a `phlex-extract/`
+branch, in a kit checkout, in one of the kit's subagents, or with `ART_PHLEX_GUARD=1`. Start
+the session in the worktree, so the branch name turns the rules on. Codex and other tools
+still use Method B.
+
+## Where the reports go
+
+Each run writes its reports to a notes directory named `<repo>-<Module>`, in the first of
+these places that applies:
+
+1. `$PHLEX_NOTES/`, if you set `PHLEX_NOTES`;
+2. `$KIT/runs/`, if the kit is a git clone (the usual case for Methods A and B);
+3. `phlex-notes/` in the directory that holds the worktree, for example
+   `~/github/dune/worktrees/phlex-notes/` (the plugin install).
+
+Two files in it are written for reading at the end:
+
+- `SUMMARY.md`, the shareable summary. It has no absolute paths, user names or host names
+  (the manager checks it with `check_shareable.py`, and the reviewer checks it against the
+  other reports). Paste it into the pull request description.
+- `report.html`, a local page with the summary first and every report below it, linked to
+  the files on your machine. Open it in a browser. Do not commit, publish or attach it.
+
+When the summary review (`REVIEW-summary.md`) says `ship`, you can commit the change and push
+the branch to your fork. A pull request against the experiment's repository waits for the
+decision described in the hand-off's **Where the change goes** section.
+
 ## How a run works
 
 Your main session is the **manager**. It picks the module, makes a git worktree, and gives
 work to five subagents, and to two more if you allow building:
 
 1. **Extractor** (`phlex-extractor`). Applies `art-phlex-extract` in the worktree and writes
-   `runs/<repo>-<Module>/MIGRATION_NOTES.md`.
+   `MIGRATION_NOTES.md` in the notes directory (see [Where the reports go](#where-the-reports-go)).
 2. **Verifier** (`phlex-verifier`). Applies `art-phlex-verify`, reads the change without
    compiling, and writes `VERIFICATION.md` with PASS, PASS WITH NOTES or FAIL.
 3. **Reviewer** (`phlex-reviewer`). Reads the same diff as ordinary C++ (lifetimes, moved-from
@@ -215,6 +264,9 @@ work to five subagents, and to two more if you allow building:
    goes back to the extractor; other findings feed the binding plan. Pre-existing lossy
    conversions are recorded and preserved.
 
+At the end the manager writes `SUMMARY.md`, the reviewer checks it (`REVIEW-summary.md`), and
+the manager renders the local `report.html`; see [Where the reports go](#where-the-reports-go).
+
 The verifier, reviewer and units checker read the source and write separate reports, so the
 manager runs them in parallel. The units proposal is not yet adopted.
 Blocker and major findings go back to the extractor. After two failed rounds the manager
@@ -240,7 +292,7 @@ change. Do not use `Co-Authored-By` for an AI tool.
 ## Where the change goes
 
 **To be decided.** A run ends with uncommitted changes in a local worktree of the art-era
-repository and the reports in `runs/<repo>-<Module>/`. Whether those changes go anywhere,
+repository and the reports in the notes directory. Whether those changes go anywhere,
 and where, is a decision for the DUNE Software Lead and Code Management, not for the person running the kit.
 The options are:
 

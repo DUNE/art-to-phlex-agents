@@ -51,8 +51,11 @@ when appropriate rather than forcing a conversion.
 The worktree, the base ref, the notes directory (with `MIGRATION_NOTES.md` and
 `contract.after.txt` if the extractor has run), and the release name and versions (headers
 and source are under `/cvmfs`, see
-`$KIT/skills/art-phlex-extract/references/source-on-cvmfs.md`). Use `$KIT` for
-the kit path; if it is unset or `$KIT/AGENTS.md` does not exist, stop and say so.
+`$KIT/skills/art-phlex-extract/references/source-on-cvmfs.md`). `KIT` is the kit root: the
+`KIT` environment variable if it is set, otherwise `${CLAUDE_PLUGIN_ROOT}` (filled in when
+the kit is installed as a plugin). If neither names a directory that contains `AGENTS.md`,
+stop and say so; do not guess a path. In shell commands, write the path out or start the
+command with `KIT=<path>`; the variable may not be set in your shell.
 
 ## Steps
 

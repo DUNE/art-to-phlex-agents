@@ -33,7 +33,7 @@ before Phlex can run the experiment's workflows.
 This kit is phase 1: separation, extraction, and a written binding plan. The work is done
 and checked in a local worktree of the module's current repository, and the module stays an
 art module there. Where the result lands (the art-era repository, the Phlex-era repository, or neither yet) is to be decided by the DUNE Software Lead and Code Management. Agents never commit, push or open pull requests in
-either. DUNE's Phlex-era code will live in new repositories
+either; the human commits and pushes to their own fork after the summary review says `ship`. DUNE's Phlex-era code will live in new repositories
 (`dunecore` to `dune-core`, `dunereco` to `dune-fd-reco` and others); the binding plan names
 the new home and the dependencies that must move first
 (`skills/art-phlex-extract/references/dune-repo-map.md`). Binding (writing Phlex plugins and running the algorithm under Phlex) is a later
@@ -43,23 +43,25 @@ phase, once Phlex can run the experiment's workflows. The binding plan targets P
 
 | Role | Instructions | Model guidance | May edit |
 |---|---|---|---|
-| Manager (orchestrator) | `skills/art-phlex-orchestrate/SKILL.md` | the strongest available | worktrees and `runs/`; not module source |
+| Manager (orchestrator) | `skills/art-phlex-orchestrate/SKILL.md` | the strongest available | worktrees and the notes directory; not module source |
 | Extractor | `skills/art-phlex-extract/SKILL.md` | a strong model; a mid-tier model worked but needed a second round (compare the v0 and v1 examples) | module, algorithm files, build files, notes |
 | Verifier | `skills/art-phlex-verify/SKILL.md` | strong reasoning, ideally a different model from the extractor | its report only |
-| Reviewer | `agents/phlex-reviewer.md` | strong reasoning | `REVIEW.md` only |
+| Reviewer | `agents/phlex-reviewer.md` | strong reasoning; a mid-tier model for the test and summary reviews | `REVIEW.md`, `REVIEW-tests.md`, `REVIEW-summary.md` only |
 | Tester | `skills/art-phlex-test/SKILL.md` | a mid-tier model; expected values are traced, not invented | test files, their CMake lines, `TESTS.md` |
 | Validator (optional) | `agents/phlex-validator.md` | a mid-tier model at medium effort; it runs commands and reads results | build areas, job outputs, `VALIDATION.md`; never source |
 | Analyzer (optional) | `skills/art-phlex-analyze/SKILL.md` | a strong model at high effort; it works out intent from the original, writes jobs and figures | `analysis/` and `ANALYSIS.md`; never source |
 | Units checker | `skills/art-phlex-units/SKILL.md` | a small model; it fills an evidence-cited table against the units proposal | `UNITS.md` only |
 
 Claude Code subagent definitions for the seven workers are in `agents/`. `install.sh` links
-them and the skills into another project. Agents for maintaining the kit itself (docs,
+them and the skills into another project; the plugin manifest (`.claude-plugin/plugin.json`)
+loads the same `skills/`, `agents/` and `hooks/` without links. Agents for maintaining the kit itself (docs,
 release notes, security audit) are in `maintainers/agents/` and are not installed.
 
 ## Managing one module
 
 The manager (orchestrator) follows `skills/art-phlex-orchestrate/SKILL.md`: pick, isolate,
-extract, verify, iterate, review, test, prepare the equivalence commands, hand off. The steps live in the skill so that they also
+extract, verify, iterate, review, test, prepare the equivalence commands, summarise, have the
+summary reviewed, hand off. The steps live in the skill so that they also
 reach a session started inside an experiment repository after `install.sh`.
 
 ## Rules for every role
@@ -80,14 +82,29 @@ reach a session started inside an experiment repository after `install.sh`.
   only), and only inside the container it was given.
   In Claude Code, the kit's `.claude/settings.json` backs this up: it denies `git commit`,
   `git push`, `gh`, network tools and reads of credential files, and asks before fetches,
-  build tools (`make`, `cmake`, `ctest`, `mrb`, `spack`, compilers) and inline scripts. The
-  rules are pattern matches, not a sandbox. Do not look for ways round them; ask the human.
+  build tools (`make`, `cmake`, `ctest`, `mrb`, `spack`, compilers) and inline scripts. A
+  plugin install cannot set permission rules, so `hooks/guard.py` applies the same rules
+  there, in migration sessions only (a `phlex-extract/` branch, a kit checkout, a kit
+  subagent, or `ART_PHLEX_GUARD=1`). The rules are pattern matches, not a sandbox. Do not look for ways round them; ask the human.
   Other tools rely on the instructions alone.
 - **Source on CVMFS.** Every role may read `/cvmfs`; UPS products there ship their source,
   externals included (`skills/art-phlex-extract/references/source-on-cvmfs.md`). Read the
   release's versions, not the newest.
-- **Output locations.** `runs/` is scratch output and is gitignored; curated, verified passes
-  go to `examples/`.
+- **Output locations.** A run's reports go to its notes directory, chosen in this order:
+  1. `$PHLEX_NOTES/<repo>-<Module>/` when `PHLEX_NOTES` is set;
+  2. `$KIT/runs/<repo>-<Module>/` when the kit is a git checkout (`$KIT/.git` exists);
+     `runs/` is gitignored;
+  3. otherwise `<directory that holds the worktree>/phlex-notes/<repo>-<Module>/`.
+
+  Never write inside an installed plugin's directory: Claude Code replaces it on every
+  update. Curated, verified passes go to `examples/`.
+- **What can be shared.** `SUMMARY.md` is the only report written to leave the machine (the
+  pull request description, `examples/`). It has no absolute paths (except under
+  `/cvmfs/`), user names, home directories, host names, emails or tokens, and passes
+  `skills/art-phlex-orchestrate/scripts/check_shareable.py`. `report.html`, from
+  `render_report.py`, links to local files and is never committed, published or attached.
+  The other reports and the session logs may quote local paths: scrub them before they go
+  anywhere.
 
 ## Layout
 
@@ -106,10 +123,12 @@ agents/                       Claude Code subagents: extractor, verifier, review
                               analyzer, units
 maintainers/agents/           subagents for maintaining the kit (not installed)
 .claude/settings.json         deny and ask rules for Claude Code sessions in the kit
+.claude-plugin/plugin.json    manifest for installing the kit as a Claude Code plugin
+hooks/                        plugin hooks: the deny and ask rules in migration sessions, KIT
 install.sh                    link skills and agents into another project
 LICENSE, NOTICE.md            Apache-2.0; attribution for quoted guide material
 examples/                     completed, verified passes
-runs/                         working output (gitignored)
+runs/                         working output in a kit checkout (gitignored)
 ```
 
 ## Working on the kit itself
