@@ -224,6 +224,8 @@ alarm on an untouched control.
 Open an issue or a pull request, with the AI disclosure as in [After a run](#after-a-run).
 When the guide or Phlex changes, update `skills/*/references/` and the commit recorded in
 `NOTICE.md`. `AGENTS.md` has the rules for changing the kit.
+Changes reach `main` only through a pull request that passes CI and has an approval from
+the code owner in `.github/CODEOWNERS`.
 
 ## Copyright and licensing
 

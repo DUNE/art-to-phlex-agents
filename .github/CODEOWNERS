@@ -1,0 +1,15 @@
+# Code owners review every change before it reaches main. A ruleset on main
+# requires one approval from the owner of the files a pull request touches.
+# The last matching pattern wins.
+
+*                   @gavinsdavies
+
+# CI, Dependabot and the pull request template
+/.github/           @gavinsdavies
+
+# Copies of shared skills: change them in DUNE/marketplace, then run
+# maintainers/sync-shared-skills.sh. CI fails if the copies drift.
+/skills/dune-pr-disclosure/ @gavinsdavies
+/skills/plain-language/     @gavinsdavies
+/skills/explain-ste/        @gavinsdavies
+/maintainers/               @gavinsdavies
