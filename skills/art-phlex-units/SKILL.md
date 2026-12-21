@@ -1,38 +1,53 @@
 ---
 name: art-phlex-units
-description: Inventory the physical quantities that cross an extracted art module's boundary (configuration, input and output products, literals, printed output) and record what the DUNE system-of-units proposal (D1 to D8) would need in phase 2. Reports only; phase 1 changes no units. Use after phlex-extractor, alongside the verifier and reviewer, or on any module before a binding plan.
+description: Inventory the physical quantities that cross an extracted art module's boundary (configuration, input and output products, literals, printed output) and record what the DUNE system of units (version 2, adopted; D1 to D8) needs in phase 2. Reports only; phase 1 changes no units. Use after phlex-extractor, alongside the verifier and reviewer, or on any module before a binding plan.
 ---
 
 # Units inventory for one extracted module
 
 Phase 1 moves code and keeps the contract, so **units do not change in phase 1**. This
 skill records, for every physical quantity at the module's boundary, the unit it is in now
-and what the DUNE system-of-units proposal would need when the module is bound to Phlex.
+and what the DUNE system of units needs when the module is bound to Phlex.
 The result, `UNITS.md`, feeds the binding plan and the phase-2 work. It is not a verdict on
 the extraction, with one exception (see "The one blocking finding").
 
-The proposal is open for comment and not yet ratified. Its source is
-`docs/conventions/units.md` in `DUNE/dune-phlex-project`; the full write-up has decisions
-D1 to D8. The current local copy is `~/github/dune-units-policy/main.tex`; the manager
-should supply the proposal path when running elsewhere. Record its revision or file hash.
-If the full write-up is unavailable, identify this
-summary as the source rather than claiming to have read it. Name the proposal's status
-in the report.
+The proposal is **ratified**: DUNE CRAB adopted version 2 on 19 November 2026. One part is
+still open: DUNE has not chosen its configuration language for Phlex, so how D3 is written
+in practice (unit strings or Jsonnet constants) is not settled. D3 itself, that every
+configuration value is in the system of units, is ratified.
 
-## Proposal decisions relevant to the inventory
+Sources, most authoritative first:
+
+1. the version 2 write-up (DocDB 38407). The manager may supply a local copy: the
+   `UNITS_POLICY` environment variable or a path in the prompt. Read it if you are given it;
+2. the table below, a summary of version 2. Use it when the write-up cannot be read, and
+   say so.
+
+The summary on the DUNE Software Policies site, <https://dune.github.io/software-policies/units/>,
+is for people; cite it in the report as the public reference.
+
+Record which source you read and its version (for example "version 2, Adopted"). Do not
+cite `docs/conventions/units.md` in `DUNE/dune-phlex-project`: it predates version 2.
+
+## Proposal decisions relevant to the inventory (version 2)
 
 | ID | Rule |
 |---|---|
-| D1 | CLHEP system of units (mm, ns, MeV, ...). Default to `double`; `float` needs a reason at its declaration and a range/precision check |
-| D2-in | A number a person wrote (literal or configuration value) is multiplied by its unit where it enters the code |
-| D2-out | A number leaving for a person (print, histogram axis, ntuple branch) is divided by its unit, and the unit is named |
-| D2-between | No unit constant appears between those two points; a unit symbol mid-algorithm is a smell |
-| D3 | Configuration uses the system of units, including for firewall algorithms. Hand-written dimensionful FHiCL/JSON/YAML uses unit strings; Jsonnet uses constants. Generated numbers already in base units and unitless integers are distinct cases |
-| D4 | `hep-config`, built on `hep-units` and `boost-config`, is the proposed supported implementation |
-| D5 | Values in another system (LArSoft: cm, us or ns, GeV; ticks; ADC counts) cross a firewall through a named, tested helper, never an inline multiplication |
-| D6 | New DUNE products are converted at the firewall; LArSoft products consumed during the migration are wrapped as external; bare LArSoft types are not allowed in new code |
-| D7 | Generic packages move to shared ownership; DUNE helpers and products belong in `dune-core` and `dune-obj` |
-| D8 | A deviation is a bug; review and automated checks look for it |
+| D1 | CLHEP system of units (mm, ns, MeV, ...). The unit constants are `double`; a quantity may be stored as `float` by deliberate, documented choice, with a range and precision check |
+| D2-in | A number a person wrote (literal or configuration value) is multiplied by its unit where it enters the code. Physical constants come from `hep-units` (`c_light`, `hbarc`, particle masses); any other measured or design value names its source in a comment beside the unit |
+| D2-out | A number leaving for a person (printed or debug output, histogram axis, ntuple branch, a file in someone else's format) is divided by its unit, and the unit is named in the label, branch or field. Analysis files use agreed units recorded with the data |
+| D2-between | Between those points every value is in base units. A unit constant appears only where a literal enters or at a firewall (D5); one multiplying a variable mid-algorithm is a smell. An other-unit value kept inside says so in its name (`baseline_mile`) |
+| D3 | All configuration is in the system of units, whatever the algorithm does internally; the firewall never covers configuration. Hand-written dimensionful values carry their unit; a bare number is taken as base units (generated configuration); integer fields take no unit strings. The syntax depends on the Phlex configuration language, **not yet decided**: Jsonnet would use unit constants, JSON, YAML or FHiCL unit strings (`"5 * keV"`). Name the rule, not a syntax |
+| D4 | `hep-config`, built on `hep-units` and `boost-config`, is the supported implementation |
+| D5 | Code with other units (LArSoft first: cm, us or ns, GeV; ticks; ADC counts), and code that works in its own scale on purpose (a `float` GPU kernel, a table in 1e-38 cm2), sits behind a firewall crossed only through shared, tested helpers, one per quantity, each naming the quantity and its source unit. During the migration the firewall may sit at the edges of the Phlex graph, where LArSoft products enter and leave |
+| D6 | New DUNE data products are converted at the firewall. Wrapped LArSoft products are allowed during the migration; bare LArSoft types are not allowed in new code |
+| D7 | The three generic packages move to a shared organization (NuSoftHEP); DUNE's own units code and products live in `dune-core` and `dune-obj` |
+| D8 | The rules are published on the DUNE Software Policies site. A deviation is a bug; review and automated checks look for it |
+
+**Phase 2, units as types**, is a separate later step: no library is chosen, and code is not
+asked to use typed quantities. Interfaces between algorithms are where it would pay most, so
+list the extracted algorithm's interface quantities (step 7); that list is input to the
+phase-2 survey, not a finding.
 
 Some quantities have no CLHEP unit: counts, indices, ADC counts, TDC ticks, channel numbers,
 flags. Say so. ADC counts and ticks are detector units: they belong behind a firewall (D5)
@@ -75,7 +90,9 @@ command with `KIT=<path>`; the variable may not be set in your shell.
    would settle it. Do not guess a unit from a variable name alone; a name is a hint, and the
    report says so when that is all there is.
 4. Write the rule that applies and the phase-2 action. For a physical energy threshold,
-   D3 calls for a unit-bearing configuration value. For `MinADC`, record the detector
+   D3 calls for a configuration value in the system of units; write the phase-2 action as the
+   rule (for example "configure in the system of units, length"), not as FHiCL or Jsonnet
+   syntax, because the configuration language is not decided. For `MinADC`, record the detector
    scale, D5 boundary and unresolved D3 configuration question; a charge conversion, if
    chosen, needs a named, tested calibration helper.
    Do not prescribe a CLHEP unit for ADC counts.
@@ -84,6 +101,10 @@ command with `KIT=<path>`; the variable may not be set in your shell.
 6. Check the extraction did not change a unit: compare each quantity's arithmetic at the
    base ref and in the worktree. A moved conversion factor, a literal that changed type
    (`double` to `float` or `short`), or a new unit constant in the algorithm is a finding.
+
+7. List the quantities in the extracted algorithm's own interface (its function arguments,
+   configuration struct and return values), with their unit now. These are the candidates
+   for typed quantities in phase 2.
 
 ## The one blocking finding
 
@@ -101,12 +122,14 @@ line; never ask for it to be fixed in phase 1.
 
 Write `UNITS.md` in the notes directory:
 
-1. One line: the proposal's status, and "phase 1 changes no units".
+1. One line: the proposal's version and status, the source you read (write-up, policies
+   site, or this skill's summary), and "phase 1 changes no units".
 2. **Quantities**: `| Quantity | Where | file:line | Unit now | Evidence | Rule | Phase-2 action |`.
 3. **Products at the boundary**: type, direction, D6 option.
 4. **Firewall helpers needed**: one line per conversion (name, from, to). These are the
    inputs to the shared helper module the proposal asks for.
-5. **Findings**: the blocking finding if any, suspected pre-existing bugs, and `unknown` units
+5. **Algorithm interface**: the step 7 list, marked as input to phase 2.
+6. **Findings**: the blocking finding if any, suspected pre-existing bugs, and `unknown` units
    with what would settle them.
 
 In your reply give the counts (quantities, unknown, helpers needed), any blocking finding,
