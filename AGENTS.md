@@ -11,9 +11,10 @@ The Phlex team's guide, *Migrating to Phlex* (v0.1.alpha, 2026-09-09):
 [Framework-R-D/phlex-examples](https://github.com/Framework-R-D/phlex-examples). Its worked
 example is `migration/gauss_hit_finder/` (LArSoft's GausHitFinder, four designs). The skills
 here condense that guide. If the guide changes, it wins: update `skills/*/references/` and
-the commit recorded in `NOTICE.md`. The guide has not tracked Phlex API changes since
-v0.1.alpha; `skills/art-phlex-extract/references/binding-crosswalk.md` records the Phlex
-release the plan targets (currently v0.4.1).
+the commit recorded in `NOTICE.md`. The guide's provider snippets follow
+Phlex v0.5, but it does not cover every API change;
+`skills/art-phlex-extract/references/binding-crosswalk.md` records the Phlex release the
+plan targets (currently v0.5.0).
 
 The guide's three stages:
 
@@ -37,7 +38,7 @@ either; the human commits and pushes to their own fork after the summary review 
 (`dunecore` to `dune-core`, `dunereco` to `dune-fd-reco` and others); the binding plan names
 the new home and the dependencies that must move first
 (`skills/art-phlex-extract/references/dune-repo-map.md`). Binding (writing Phlex plugins and running the algorithm under Phlex) is a later
-phase, once Phlex can run the experiment's workflows. The binding plan targets Phlex v0.4.1.
+phase, once Phlex can run the experiment's workflows. The binding plan targets Phlex v0.5.0.
 
 ## Roles
 

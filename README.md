@@ -46,7 +46,7 @@ this kit covers the first one.
 | 3. Retire | Remove the art module. | Later |
 
 Phase 1 can be checked today: each module still runs in art, so the before-and-after art
-comparison is the test. The binding plan is written against **Phlex v0.4.1**, and records
+comparison is the test. The binding plan is written against **Phlex v0.5.0**, and records
 where each extracted piece would live in DUNE's Phlex-era repositories
 (`skills/art-phlex-extract/references/dune-repo-map.md`).
 

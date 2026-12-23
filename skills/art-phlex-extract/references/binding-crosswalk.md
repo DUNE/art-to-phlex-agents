@@ -3,10 +3,10 @@
 For the binding plan in `MIGRATION_NOTES.md` section 7. Pass 1 writes no Phlex code.
 
 Condensed from *Migrating to Phlex*, chapter "Phlex Binding" (phlex-examples
-`migration/doc/mapping.rst`, commit 5df307b). API names (`product_selector`,
+`migration/doc/mapping.rst`, commit 41db716). API names (`product_selector`,
 `input_family`, `output_product_suffixes`) are those used in phlex-examples at that commit.
-Checked against Phlex v0.4.1 (2026-09-30) and phlex-examples `phlex-v0.4` (c55bbfc). Where
-the guide's prose snippets and v0.4 code differ, this file follows the code. The Phlex API is
+Checked against Phlex v0.5.0 (2026-12-22) and phlex-examples `phlex-v0.5` (ac0c289). Where
+the guide's prose snippets and v0.5 code differ, this file follows the code. The Phlex API is
 still changing, so the plan should name node shapes and data flow rather than exact calls.
 
 Binding is not a line-by-line rewrite. One art module does not have to become one Phlex
@@ -22,14 +22,29 @@ The organising questions change from "what happens when the framework calls `pro
 - what layer does it run in?
 - does it create, transform, accumulate, expand, or observe data?
 
+## Changed since Phlex v0.4.1
+
+Separation and extraction are unaffected: the algorithm files contain no Phlex code. A plan
+written against v0.4.1 keeps its node shapes, layers and data flow. Before binding, check it
+for these:
+
+- **Creators match in full.** A node's products have the creator `plugin_label:algorithm`.
+  Neither half matches alone.
+- **Providers have no name.** The layer moves from `output_product(...)` to `index_set(...)`.
+- **Names are validated.** See "Writing the plan" for the rule.
+- **Unfolds** accept inputs from several layers and can emit several products per child.
+  Drop any workaround `transform` planned for the v0.4 single-layer limit.
+- **Folds** can publish several products, and need at least one input product.
+- **Resources** can be pooled, and explicit C++ providers can use them.
+
 ## Node shapes
 
 | Extracted design | Phlex node | Algorithm shape |
 |---|---|---|
 | computes one output from explicit inputs | `transform` | `Out f(In1 const&, In2 const&, ...)` |
-| boundary adapter introducing data from outside the graph (files, services, configuration) | `provide` | `Out f(data_cell_index const&)` |
-| accumulation across events, subruns, or runs spread over callbacks | `fold` | `void step(Accumulator&, In const&)` |
-| loop that expands one input into many work items | `unfold` | class constructed from the input product(s), with `initial_value()`, `predicate(Value)`, `unfold(Value[, data_cell_index const&]) -> std::pair<Value, Product>` |
+| boundary adapter introducing data from outside the graph (files, services, configuration) | `provide` | `Out f(data_cell_index const&[, resources...])` |
+| accumulation across events, subruns, or runs spread over callbacks | `fold` | `void step(Accumulator&, In const&)`; several leading accumulators are allowed |
+| loop that expands one input into many work items | `unfold` | class constructed from the input product(s), with `initial_value()`, `predicate(Value)`, `unfold(Value[, data_cell_index const&])` returning `std::pair<Value, Product>` or `std::tuple<Value, Product...>` |
 | filter decision | `predicate` | `bool f(In const&, ...)` |
 | validation or terminal side effect, no new product | `observe` | `void f(In const&, ...)` |
 
@@ -39,12 +54,11 @@ These are not rigid categories.
 
 ```cpp
 // provide
-s.provide("provide_geometry",
-          [geometry_name](phlex::data_cell_index const& /* job */) -> examples::geometry
-          {
-            return examples::geometry{geometry_name};
-          })
-  .output_product("input", "geometry", "job");
+s.provide([geometry_name](phlex::data_cell_index const& /* job */) -> examples::geometry {
+    return examples::geometry{geometry_name};
+  })
+  .index_set("job")
+  .output_product("input", "geometry");
 
 // transform
 m.transform("add", examples::add, concurrency::unlimited)
@@ -66,16 +80,23 @@ m.unfold<iota>("iota", &iota::predicate, &iota::unfold, "lower1", concurrency::u
 // observe
 m.observe("verify", verify_sum, concurrency::unlimited)
   .input_family(product_selector{.creator = "input", .layer = "job"},
-                product_selector{.creator = "add", .layer = layer});
+                product_selector{.creator = node_name::create(module_label, "add"),
+                                 .layer = layer});
 ```
 
 The guide's unfold snippet uses the internal `framework_graph` order (concurrency, then
-layer). Plugins use layer, then concurrency (Phlex v0.4.1 `phlex/core/graph_proxy.hpp`;
+layer). Plugins use layer, then concurrency (Phlex v0.5.0 `phlex/core/graph_proxy.hpp`;
 gauss_hit_finder designs 1 to 3), as above.
 
 Providers are registered in their own plugin with `PHLEX_REGISTER_PROVIDERS(s, config)` and
 configured under `sources:` in jsonnet. The algorithm plugin (`PHLEX_REGISTER_ALGORITHMS`)
-cannot call `provide`. Output is declared with `.output_product(creator, suffix, layer[, stage])`.
+cannot call `provide`. The layer goes in `.index_set(layer[, resource<T>{}...])`, then the
+output is declared with `.output_product(creator, suffix[, stage])`. The creator is whatever
+that call declares.
+
+`node_name::create(module_label, "add")` (`phlex/node_name.hpp`) builds the full creator
+`<module_label>:add`, with `module_label` read from the plugin's configuration. A node that
+does not call `output_product_suffixes` publishes with an empty suffix.
 
 ## Binding rules
 
@@ -93,6 +114,8 @@ Fold:
 - per-event updates become the fold function,
 - the fold's output product is the accumulator object itself, built per partition cell from
   the initial-value arguments; it must be move-constructible or have a `send()` overload,
+- to publish several products, use a `std::tuple` accumulator or several leading non-const
+  reference parameters, with one suffix each. A state struct stays one product,
 - a separate finalisation step (`Summary finalize(State const&)`, what `endSubRun()` used to
   publish) becomes a `send()` overload or a downstream `transform` at the fold layer,
 - with `concurrency::unlimited` the step must be thread-safe on the shared accumulator (the
@@ -107,7 +130,14 @@ function unchanged.
 Unfold plus downstream nodes: a nested loop in one callback that splits an input, processes
 the pieces, and reduces the results becomes `unfold` → `transform` → `fold`. GausHitFinder
 designs 1 to 3 do this for the loops over wires and then ROIs, giving the layer hierarchy
-spill → wire → roi.
+spill → wire → roi. Designs 4 and 5 (v0.5) show the same steps as separate plugins, and
+with the two unfolds combined into one.
+
+- The class has exactly one constructor, taking the input products in selector order.
+- Every selector names a layer. With inputs from several layers, the children belong to the
+  cell in the deepest one.
+- Every accepted `predicate` call makes a child, so `unfold` must step past unwanted items.
+- `resource<T>{}` arguments go to the `unfold` function, not to the constructor.
 
 Observe: analyzers, validation-only code, and producer-side checks that emit no product.
 
@@ -136,9 +166,12 @@ One row per extracted piece:
 - **node shape** from the table above,
 - **inputs** as creator / layer / suffix; use the art module label and product instance
   names as provisional creator and suffix. Record the art process name, if the `InputTag`
-  names one, as the Phlex *stage*. Creator matches either the producing plugin's label or its
-  algorithm name. Names are word characters only. Type is part of the match, so the suffix can
-  be empty when the type is unique (as in gauss_hit_finder). An `InputTag` FHiCL parameter
+  names one, as the Phlex *stage*. For a product made by another node, the final creator
+  is the full `plugin_label:algorithm`; for a provided product, it is the creator the
+  provider declares. Each part of a name (creator, layer, non-empty suffix) starts with an
+  ASCII letter and uses only ASCII letters, digits and underscores; give a new name for any
+  art label that breaks this. Type is part of the match, so the suffix can be empty when the
+  type is unique (as in gauss_hit_finder). An `InputTag` FHiCL parameter
   maps to `config.get<product_selector>(...)`,
 - **output suffix**,
 - **layer**: what the computation really spans (a whole event, one APA, one wire, a subrun),
@@ -148,8 +181,12 @@ One row per extracted piece:
   shared by several nodes (fitter, RNG engine, ROOT object, non-thread-safe provider), prefer
   planning it as a *serialized resource* (`resource<T>{}` in `input_family`, registered by a
   `PHLEX_REGISTER_RESOURCES` plugin) with the node `unlimited`. Resource arguments are the
-  function's trailing parameters,
-- **resources**: shared objects the piece needs, each marked serialized or unlimited,
+  function's trailing parameters. An unlimited resource arrives as `T const*` and a
+  serialized one as its token, usually `T*`; the registration lambda dereferences it, so the
+  extracted function keeps its reference parameter,
+- **resources**: shared objects the piece needs, each marked serialized, pooled or
+  unlimited. A pool allows as many calls at once as it has tokens, for example several
+  copies of a helper that is not thread-safe. Python algorithms cannot use resources,
 - **gate**: the predicate it runs under, if the art module sat behind a filter,
 - **blockers**: Phlex gaps the piece depends on.
 
@@ -178,5 +215,5 @@ Kit patterns for two common LArSoft shapes, so plans agree across modules:
 
 The guide does not yet cover `EDFilter`. Plan a filter as a `predicate` node
 (`bool f(In const&...)`); downstream nodes gate on it with `.experimental_when("<predicate>")`
-or jsonnet `experimental_when: [...]` (still experimental in v0.4.1). A Phlex predicate gates
+or jsonnet `experimental_when: [...]` (still experimental in v0.5.0). A Phlex predicate gates
 only the nodes that name it, unlike an art path.

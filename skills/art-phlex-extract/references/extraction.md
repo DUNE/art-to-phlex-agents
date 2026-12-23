@@ -1,7 +1,7 @@
 # Algorithm extraction
 
 Condensed from *Migrating to Phlex*, chapter "Algorithm Extraction"
-(phlex-examples `migration/doc/refactoring.rst`, commit 5df307b), with the design-0
+(phlex-examples `migration/doc/refactoring.rst`, commit 41db716), with the design-0
 GausHitFinder example from `migration/gauss_hit_finder/`.
 
 ## Two parts
@@ -38,7 +38,7 @@ to the core logic while moving framework code into a separate boundary layer.
 4. Return outputs directly.
 5. Keep framework registration in a separate translation unit.
 
-Kit additions for Phlex v0.4.1 readiness (cheap under art, avoid rework at binding):
+Kit additions for Phlex v0.5 readiness (cheap under art, avoid rework at binding):
 
 - inputs are `T const&` or by value; never mutate an input product in place,
 - outputs are returned by value and are move-constructible; fixed multiple outputs are a
@@ -166,5 +166,5 @@ make now.
 - **Unused state.** `fEventCount` was dropped: reconstruction should not depend on event count.
 - **Validation.** art and Phlex jobs ran on identical input (serialised `std::vector<recob::Wire>`)
   and hit printouts were compared after sorting, because multithreading changes the order of
-  hits and events. Phlex v0.4 jobs also require a stage name (`--stage <name>` or top-level
-  `stage:`).
+  hits and events. Phlex jobs since v0.4 also require a stage name (`--stage <name>` or
+  top-level `stage:`).
