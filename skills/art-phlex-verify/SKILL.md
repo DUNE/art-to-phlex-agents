@@ -80,6 +80,9 @@ python3 $S/art_inventory.py report <algorithm files>   # expect no framework con
 python3 $S/art_inventory.py report <new module>        # framework constructs now concentrated here
 ```
 
+Check that the `after:` paths `contract-diff` lists are in the worktree. `NOTHING COMPARED`
+(exit status 2) means it read the same text twice: fix the paths, it is not a pass.
+
 List every `PHLEX-TRANSITIONAL` marker the change added, from the diff itself rather than
 from the notes:
 

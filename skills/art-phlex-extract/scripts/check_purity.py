@@ -132,7 +132,7 @@ def check(spec: str, repo: str | None) -> list[dict]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("files", nargs="+")
-    parser.add_argument("--repo", help="directory to run `git show` in for git:REV:PATH arguments")
+    parser.add_argument("--repo", help="directory that relative paths and git:REV:PATH refer to (default: cwd)")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 

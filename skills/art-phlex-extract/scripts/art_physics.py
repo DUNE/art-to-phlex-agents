@@ -7,10 +7,17 @@ LArSoft dictionaries to read products, so run it where `lar` runs):
   flatten  read art products from an art/ROOT event file and write a flat TTree: one row per
            object, with run, subrun, event and the object's index, plus the fields you ask
            for. Also one row per event with the collection sizes.
-  compare  read two flat files (from flatten, or two TFileService analysis trees), and for
-           every numeric branch: fill the same histogram from both, overlay them with a ratio
-           panel, run KS and chi2 tests, and check the values row by row. Writes PNGs, one
+  compare  read two flat files (from flatten, or two TFileService analysis files), and for
+           every numeric branch, array and vector: fill the same histogram from both, overlay
+           them with a ratio panel, run KS and chi2 tests, and check the values row by row.
+           String branches are checked row by row, histograms bin by bin. Writes PNGs, one
            PDF with every plot, and summary.md. Exit status 0 means identical row by row.
+
+The last line of summary.md is the verdict. Only IDENTICAL has exit status 0:
+  IDENTICAL         everything selected was read and is equal; trees with no rows are named
+  DIFFERENT         a value, type or row count differs, or something is in one file only
+  INCOMPLETE        nothing differs, but some content has a type compare cannot read
+  NOTHING COMPARED  no rows on either side
 
 A pure refactor must give identical rows, so the row-by-row check is the verdict. The
 histograms are for people: they show what a difference does to the physics. They are not a
@@ -19,6 +26,7 @@ convergence test moved 7,000 of 140,000 downstream hits to other wires, and most
 histograms stayed bin-for-bin identical (KS p up to 0.92 on space-point positions).
 
 Before you trust an IDENTICAL:
+  - check that every tree the verdict names as having no rows is meant to be empty;
   - read the range column of summary.md: identical garbage on both sides (for example a
     pointer read as an array, which gives values near 1e18) also compares as identical;
   - check that each configuration changes the product counts from production, or say why it
@@ -58,6 +66,9 @@ def _root():
     except ImportError:
         sys.exit("PyROOT not found: run this from the experiment environment (where lar runs)")
     ROOT.gROOT.SetBatch(True)
+    # Histograms belong to Python, not to the open input file: with both as owners, ROOT 6.34
+    # crashed at exit after writing the summary.
+    ROOT.TH1.AddDirectory(False)
     ROOT.gErrorIgnoreLevel = ROOT.kWarning
     return ROOT
 
@@ -225,43 +236,132 @@ def flatten(args: argparse.Namespace) -> int:
 _SKIP_HIST = {"run", "subrun", "event", "idx"}
 
 
-def _numeric_branches(tree):
-    out = []
-    for leaf in tree.GetListOfLeaves():
-        if leaf.GetLen() != 1:  # arrays: flatten them first
-            continue
-        if leaf.GetTypeName() in ("Double_t", "Float_t", "Int_t", "UInt_t", "Long64_t",
-                                  "ULong64_t", "Short_t", "UShort_t", "Bool_t", "Char_t",
-                                  "UChar_t", "Long_t", "ULong_t"):
-            out.append(leaf.GetName())
+_NUMERIC = {"Double_t", "Float_t", "Double32_t", "Float16_t", "Int_t", "UInt_t", "Long64_t",
+            "ULong64_t", "Short_t", "UShort_t", "Bool_t", "Char_t", "UChar_t", "Long_t", "ULong_t"}
+_INTEGER = _NUMERIC - {"Double_t", "Float_t", "Double32_t", "Float16_t"}
+_VECTOR = re.compile(r"^(?:std::)?vector<(?:float|double|bool|(?:unsigned )?(?:int|short|long|char|long long)"
+                     r"|U?Long64_t|Double32_t|Float16_t)(?:,\s*(?:std::)?allocator<[^<>]*>\s*)?>$")
+
+
+def _branches(tree):
+    """Every leaf of the tree: name -> (kind, type, leaf). Kind is scalar, array, vector,
+    string, or None for a type this script cannot read."""
+    leaves = list(tree.GetListOfLeaves())
+    names = [leaf.GetName() for leaf in leaves]
+    out = {}
+    for leaf, name in zip(leaves, names):
+        if names.count(name) > 1:
+            name = str(leaf.GetFullName())
+        typ = leaf.GetTypeName()
+        if leaf.InheritsFrom("TLeafC") or typ in ("string", "std::string"):
+            kind = "string"
+        elif typ in _NUMERIC:
+            kind = "array" if leaf.GetLeafCount() or leaf.GetLenStatic() != 1 else "scalar"
+        else:
+            kind = "vector" if _VECTOR.match(typ) else None
+        out[name] = (kind, typ, leaf)
     return out
 
 
-def _column(tree, name):
-    try:
-        import ROOT
-        return [float(x) for x in ROOT.RDataFrame(tree).AsNumpy([name])[name]]
-    except Exception:  # no numpy in this environment: slower loop
-        pass
-    n = tree.GetEntries()
-    vals = [0.0] * n
-    leaf = tree.GetLeaf(name)
-    for i in range(n):
+def _column(ROOT, tree, name, info):
+    """One value per entry; a tuple per entry for arrays and vectors. Integers stay integers:
+    a double cannot hold every 64-bit value."""
+    kind, typ, leaf = info
+    if kind == "scalar":
+        try:
+            return ROOT.RDataFrame(tree).AsNumpy([name])[name].tolist()
+        except Exception:  # no numpy in this environment: slower loop
+            pass
+    branch, count = leaf.GetBranch(), leaf.GetLeafCount()
+    if branch.GetMother().GetName() == branch.GetName():  # top level: read only what is needed
+        tree.SetBranchStatus("*", 0)
+        tree.SetBranchStatus(branch.GetName(), 1)
+        if count:
+            tree.SetBranchStatus(count.GetBranch().GetName(), 1)
+    get = leaf.GetValueLong64 if typ in _INTEGER else leaf.GetValue
+    vals = []
+    for i in range(tree.GetEntries()):
         tree.GetEntry(i)
-        vals[i] = leaf.GetValue()
+        if kind == "scalar":
+            vals.append(get())
+        elif kind == "array":
+            vals.append(tuple(get(j) for j in range(leaf.GetLen())))
+        elif kind == "vector":
+            vals.append(tuple(ord(x) if isinstance(x, str) else x for x in getattr(tree, branch.GetName())))
+        else:
+            vals.append(str(getattr(tree, branch.GetName())))
+    tree.SetBranchStatus("*", 1)
     return vals
 
 
-def _trees_in(f, ROOT, prefix=""):
-    out = []
+def _same(x, y):
+    """Equal, with NaN equal to NaN."""
+    if isinstance(x, tuple) and isinstance(y, tuple):
+        return len(x) == len(y) and all(map(_same, x, y))
+    return x == y or (x != x and y != y)
+
+
+def _numbers(vals):
+    """The numbers in a column, arrays and vectors flattened."""
+    return [x for v in vals for x in (v if isinstance(v, tuple) else (v,))]
+
+
+def _objects_in(f, ROOT, prefix=""):
+    """Every object in the file: path -> "tree", "hist" or its class name."""
+    out = {}
     for key in f.GetListOfKeys():
-        obj = key.ReadObj()
         path = f"{prefix}{key.GetName()}"
-        if obj.InheritsFrom("TTree"):
-            out.append(path)
-        elif obj.InheritsFrom("TDirectory"):
-            out.extend(_trees_in(obj, ROOT, path + "/"))
-    return sorted(set(out))
+        cls = ROOT.TClass.GetClass(key.GetClassName())
+        if cls and cls.InheritsFrom("TDirectory"):
+            out.update(_objects_in(key.ReadObj(), ROOT, path + "/"))
+        elif cls and cls.InheritsFrom("TTree"):
+            out[path] = "tree"
+        elif cls and cls.InheritsFrom("TH1"):
+            out[path] = "hist"
+        else:
+            out[path] = key.GetClassName()
+    return out
+
+
+def _hist_content(h):
+    """Everything that defines a histogram: class, axes, and per bin content and error."""
+    axes = [[ax.GetBinLowEdge(i) for i in range(1, ax.GetNbins() + 2)]
+            for ax in (h.GetXaxis(), h.GetYaxis(), h.GetZaxis())]
+    cells = [(h.GetBinContent(i), h.GetBinError(i)) for i in range(h.GetNcells())]
+    return (h.ClassName(), axes, h.GetEntries()), cells
+
+
+def _compare_hist(path, ha, hb):
+    (ka, ca), (kb, cb) = _hist_content(ha), _hist_content(hb)
+    if ka[:2] != kb[:2]:
+        return (path, "(histogram)", len(ca), len(cb), "-", "-", "-", "DIFFERENT class or binning", "-")
+    n = sum(1 for x, y in zip(ca, cb) if not _same(x, y))
+    maxabs = max((abs(x[0] - y[0]) for x, y in zip(ca, cb)), default=0.0)
+    if n or ka != kb:
+        verdict = "DIFFERENT" if n else "DIFFERENT number of entries"
+    else:
+        verdict = "identical" if ka[2] or any(c for c, _ in ca) else _NO_ROWS
+    return (path, "(histogram)", len(ca), len(cb), n, f"{maxabs:.3g}", "-", verdict, "-")
+
+
+_NO_ROWS = "no rows"
+_NOT_COMPARED = "NOT COMPARED"
+
+
+def _verdict(rows):
+    """(exit status, last line of summary.md) from the table rows. Only rows that were read and
+    found equal count as evidence for IDENTICAL."""
+    verdicts = [r[7] for r in rows]
+    ndiff = sum(v.startswith(("DIFFERENT", "MISSING")) for v in verdicts)
+    nskip = sum(v.startswith(_NOT_COMPARED) for v in verdicts)
+    if ndiff:
+        return 1, f"DIFFERENT ({ndiff} branches or objects differ)"
+    if nskip:
+        return 1, f"INCOMPLETE ({nskip} branches or objects could not be compared; the rest is not different)"
+    if "identical" not in verdicts:
+        return 1, "NOTHING COMPARED: no rows in either file (did flatten fail?)"
+    empty = sorted({r[0] for r in rows if r[7] == _NO_ROWS})
+    return 0, "IDENTICAL" + (f" (no rows in either file: {', '.join(empty)})" if empty else "")
 
 
 def _draw(ROOT, name, ha, hb, labels, path, stats):
@@ -330,35 +430,70 @@ def compare(args: argparse.Namespace) -> int:
     fa, fb = ROOT.TFile.Open(args.file_a), ROOT.TFile.Open(args.file_b)
     if not fa or not fb or fa.IsZombie() or fb.IsZombie():
         sys.exit("cannot open one of the input files")
-    trees = args.tree or sorted(set(_trees_in(fa, ROOT)) | set(_trees_in(fb, ROOT)))
+    ina, inb = _objects_in(fa, ROOT), _objects_in(fb, ROOT)
+    paths = args.tree or sorted(set(ina) | set(inb))
+    if args.branch and not args.tree:
+        paths = [p for p in paths if "tree" in (ina.get(p), inb.get(p))]
     os.makedirs(args.out, exist_ok=True)
     pdf = os.path.join(args.out, "all_plots.pdf")
-    rows, ndiff, first_canvas = [], 0, True
-    keep = []
-    for tname in trees:
-        ta, tb = fa.Get(tname), fb.Get(tname)
-        if not ta or not tb:
-            rows.append((tname, "-", "-", "-", "-", "-", "-", "MISSING in one file", "-"))
-            ndiff += 1
+    rows, first_canvas = [], True
+    keep, found = [], set()
+    for tname in paths:
+        kind_a, kind_b = ina.get(tname), inb.get(tname)
+        if kind_a != kind_b or kind_a is None:
+            what = "DIFFERENT class" if kind_a and kind_b else "MISSING in " + (
+                "both files" if kind_a == kind_b else labels[1] if kind_a else labels[0])
+            rows.append((tname, "-", "-", "-", "-", "-", "-", what, "-"))
             continue
-        names = [b for b in _numeric_branches(ta) if b in set(_numeric_branches(tb))]
+        if kind_a == "hist":
+            rows.append(_compare_hist(tname, fa.Get(tname), fb.Get(tname)))
+            continue
+        if kind_a != "tree":
+            rows.append((tname, "-", "-", "-", "-", "-", "-", f"{_NOT_COMPARED} ({kind_a})", "-"))
+            continue
+        ta, tb = fa.Get(tname), fb.Get(tname)
+        ba, bb = _branches(ta), _branches(tb)
+        na, nb = ta.GetEntries(), tb.GetEntries()
+        names = list(ba) + [n for n in bb if n not in ba]
         if args.branch:
-            names = [b for b in names if b in args.branch]
+            names = [n for n in names if n in args.branch]
+            found.update(names)
+        elif not names:
+            rows.append((tname, "-", na, nb, "-", "-", "-", _NO_ROWS if na == nb == 0 else f"{_NOT_COMPARED} (no branches)", "-"))
         for b in names:
-            va, vb = _column(ta, b), _column(tb, b)
-            same_len = len(va) == len(vb)
-            nrow = sum(1 for x, y in zip(va, vb) if x != y) + abs(len(va) - len(vb))
-            maxabs = max((abs(x - y) for x, y in zip(va, vb)), default=0.0)
-            ndiff += nrow > 0
-            if b in _SKIP_HIST:
-                rows.append((tname, b, len(va), len(vb), nrow, f"{maxabs:.3g}", "-", "identical" if nrow == 0 else "DIFFERENT", "-"))
+            what = None
+            if b not in ba or b not in bb:
+                what = "MISSING in " + (labels[1] if b in ba else labels[0])
+            elif ba[b][:2] != bb[b][:2]:
+                what = f"DIFFERENT type ({ba[b][1]}, {bb[b][1]})"
+            elif na == nb == 0:
+                what = _NO_ROWS
+            elif ba[b][0] is None:
+                what = "DIFFERENT row count" if na != nb else f"{_NOT_COMPARED} ({ba[b][1]})"
+            if what:
+                rows.append((tname, b, na, nb, "-", "-", "-", what, "-"))
                 continue
+            ca, cb = _column(ROOT, ta, b, ba[b]), _column(ROOT, tb, b, bb[b])
+            same_len = len(ca) == len(cb)
+            nrow = sum(1 for x, y in zip(ca, cb) if not _same(x, y)) + abs(len(ca) - len(cb))
+            if ba[b][0] == "string":
+                verdict = "identical" if nrow == 0 else "DIFFERENT" if same_len else "DIFFERENT row count"
+                rows.append((tname, b, len(ca), len(cb), nrow, "-", "-", verdict, "-"))
+                continue
+            maxabs = max((abs(x - y) for x, y in zip(_numbers(ca), _numbers(cb)) if x == x and y == y), default=0.0)
+            if b in _SKIP_HIST:
+                verdict = "identical" if nrow == 0 else "DIFFERENT"
+                rows.append((tname, b, len(ca), len(cb), nrow, f"{maxabs:.3g}", "-", verdict, "-"))
+                continue
+            # Only finite values can be drawn; the row-by-row check above used all of them.
+            va = [float(x) for x in _numbers(ca) if math.isfinite(x)]
+            vb = [float(x) for x in _numbers(cb) if math.isfinite(x)]
             lo = min(min(va, default=0.0), min(vb, default=0.0))
             hi = max(max(va, default=1.0), max(vb, default=1.0))
             if hi <= lo:
                 hi = lo + 1.0
             pad = 0.02 * (hi - lo)
-            hname = f"{tname.replace('/', '_')}_{b}"
+            hname = re.sub(r"\W", "_", f"{tname}_{b}")
             ha = ROOT.TH1D(f"a_{hname}", b, args.bins, lo - pad, hi + pad)
             hb = ROOT.TH1D(f"b_{hname}", b, args.bins, lo - pad, hi + pad)
             ha.Sumw2()
@@ -369,8 +504,8 @@ def compare(args: argparse.Namespace) -> int:
                 hb.Fill(x)
             bins_same = all(ha.GetBinContent(i) == hb.GetBinContent(i) for i in range(ha.GetNbinsX() + 2))
             stats = {
-                "ks": ha.KolmogorovTest(hb) if ha.GetEntries() and hb.GetEntries() else 1.0,
-                "chi2": ha.Chi2Test(hb, "UU") if ha.GetEntries() and hb.GetEntries() else 1.0,
+                "ks": ha.KolmogorovTest(hb) if va and vb else 1.0,
+                "chi2": ha.Chi2Test(hb, "UU") if va and vb else 1.0,
             }
             png = os.path.join(args.out, f"{hname}.png")
             c, objs = _draw(ROOT, f"{tname}:{b}", ha, hb, labels, png, stats)
@@ -379,9 +514,12 @@ def compare(args: argparse.Namespace) -> int:
             keep += [c, ha, hb, objs]
             verdict = "identical" if nrow == 0 else ("DIFFERENT (same histogram)" if bins_same else "DIFFERENT")
             if not same_len:
-                verdict = f"DIFFERENT row count"
-            rows.append((tname, b, len(va), len(vb), nrow, f"{maxabs:.3g}", f"{stats['ks']:.3g}", verdict,
+                verdict = "DIFFERENT row count"
+            rows.append((tname, b, len(ca), len(cb), nrow, f"{maxabs:.3g}", f"{stats['ks']:.3g}", verdict,
                          f"[{min(va, default=0):.4g}, {max(va, default=0):.4g}]"))
+    for b in args.branch or []:
+        if b not in found:
+            rows.append(("-", b, "-", "-", "-", "-", "-", "MISSING in both files", "-"))
     if not first_canvas:
         ROOT.TCanvas().Print(pdf + ")", "pdf")
 
@@ -392,15 +530,14 @@ def compare(args: argparse.Namespace) -> int:
           "| tree | branch | rows A | rows B | rows differing | max abs diff | KS p | verdict | range A |",
           "|---|---|---|---|---|---|---|---|---|"]
     md += ["| " + " | ".join(str(x) for x in r) + " |" for r in rows]
-    if not rows:
-        ndiff = 1
-        md += ["", "NOTHING COMPARED: no common trees or branches (did flatten fail?)"]
-    else:
-        md += ["", "IDENTICAL" if ndiff == 0 else f"DIFFERENT ({ndiff} branches differ)"]
+    status, verdict = _verdict(rows)
+    if args.tree or args.branch:
+        md += ["", "Only these were compared: " + ", ".join((args.tree or []) + (args.branch or []))]
+    md += ["", verdict]
     with open(os.path.join(args.out, "summary.md"), "w") as fh:
         fh.write("\n".join(md) + "\n")
     print("\n".join(md))
-    return 0 if ndiff == 0 else 1
+    return status
 
 
 def main() -> int:
@@ -419,12 +556,12 @@ def main() -> int:
     f.add_argument("--skip-missing", action="store_true",
                    help="leave out a --branch the file does not have (e.g. a product a config turns off)")
     f.set_defaults(func=flatten)
-    c = sub.add_parser("compare", help="histogram and row-by-row comparison of flat TTrees")
+    c = sub.add_parser("compare", help="row-by-row comparison of flat TTrees, and of histograms")
     c.add_argument("file_a")
     c.add_argument("file_b")
     c.add_argument("--out", required=True, help="directory for PNGs, all_plots.pdf, summary.md")
-    c.add_argument("--tree", action="append", help="tree path (default: every TTree in the files)")
-    c.add_argument("--branch", action="append", help="only these branches (default: all numeric)")
+    c.add_argument("--tree", action="append", help="tree path (default: every tree and histogram)")
+    c.add_argument("--branch", action="append", help="only these branches (default: all)")
     c.add_argument("--bins", type=int, default=50)
     c.add_argument("--label", default="before,after")
     c.set_defaults(func=compare)

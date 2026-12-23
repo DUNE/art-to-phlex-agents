@@ -34,5 +34,9 @@ jobs:
       - name: Shared skills match the marketplace
         run: maintainers/sync-shared-skills.sh --check .marketplace
 
+      # The art_physics.py tests need PyROOT and are skipped here; run them where `lar` runs.
+      - name: Script tests
+        run: python3 -m unittest discover -s tests
+
       - name: Claude Code plugin validation
         run: npx --yes @anthropic-ai/claude-code plugin validate .

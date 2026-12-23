@@ -53,7 +53,11 @@ command with `KIT=<path>`; the variable may not be set in your shell.
    `eventdump` lists of the input and of a one-event output) and run `art_graph.py diff`.
    A DIFFERENT is a blocker, like a DIFFERENT row by row. Add `art_graph.py impact` for the
    module to `VALIDATION.md`. See `$KIT/skills/art-phlex-extract/references/chain-contract.md`.
-7. Before you report IDENTICAL, read the range column of each `summary.md`. Values that are
+7. `INCOMPLETE` and `NOTHING COMPARED` from `compare` are not a pass: report
+   `could not validate`, unless another configuration or a flattened field covers the gap.
+   When IDENTICAL names trees with no rows, say why each is empty, and that this
+   configuration does not test those products.
+   Before you report IDENTICAL, read the range column of each `summary.md`. Values that are
    not physical (for example near 1e18) mean a field reads a pointer, not a value.
 
 ## Output
