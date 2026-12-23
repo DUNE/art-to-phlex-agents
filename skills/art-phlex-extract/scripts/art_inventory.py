@@ -7,14 +7,18 @@ Subcommands:
                      consumes, collection-helper product declarations, FHiCL parameters,
                      tools, callbacks) for before/after diffs
   contract-diff --before FILE... --after FILE...
-                     unified diff of the two contracts; exit status 1 when they differ
+                     unified diff of the two contracts; exit status 1 when they differ, 2 when
+                     both sides are the same text
   scan [--rev REV] PATH...
                      rank *_module.cc files as candidates for a first extraction pass.
                      With --rev, PATHs are pathspecs inside --repo and files are read from
                      that git revision instead of the working tree.
 
-FILE may be a filesystem path or git:REV:PATH, read with `git show REV:PATH` from the
-directory given by --repo (default: the current directory).
+FILE may be a filesystem path or git:REV:PATH, read with `git show REV:PATH`. With --repo,
+relative paths of both kinds are inside that directory, never the current one; without it
+they are relative to the current directory. contract and contract-diff list on stderr what
+they read. contract-diff exits with status 2 when both sides are the same text, because that
+usually means the --after path points at an unmodified checkout.
 
 Everything here is regex-based and heuristic. It points a reviewer at the right lines; it
 does not replace reading the code. Known blind spots: products declared by helpers other
@@ -43,6 +47,17 @@ MAX_BRACKET_SCAN = 200_000  # an unclosed bracket stops the scan here instead of
 # ----------------------------------------------------------------------------- input
 
 
+def resolve(path: str, repo: str | None) -> str:
+    """Absolute path. A relative path is inside --repo when that is given. There is no
+    fallback to the current directory: a main checkout holds the same relative paths as a
+    worktree, so a fallback reads the wrong file without a word."""
+    return os.path.abspath(os.path.join(repo or "", path))
+
+
+def describe(spec: str, repo: str | None) -> str:
+    return f"{spec} in {os.path.abspath(repo or '.')}" if spec.startswith("git:") else resolve(spec, repo)
+
+
 def read_source(spec: str, repo: str | None = None) -> str:
     if spec.startswith("git:"):
         parts = spec.split(":", 2)
@@ -59,8 +74,7 @@ def read_source(spec: str, repo: str | None = None) -> str:
         if len(result.stdout) > MAX_SOURCE_BYTES:
             sys.exit(f"{spec}: larger than {MAX_SOURCE_BYTES} bytes; not read")
         return result.stdout
-    if repo and not os.path.isabs(spec) and not os.path.exists(spec):
-        spec = os.path.join(repo, spec)
+    spec = resolve(spec, repo)
     if not os.path.isfile(spec):
         sys.exit(f"{spec}: not a regular file; not read")
     if os.path.getsize(spec) > MAX_SOURCE_BYTES:
@@ -527,18 +541,27 @@ def cmd_report(args: argparse.Namespace) -> int:
 def cmd_contract(args: argparse.Namespace) -> int:
     total: Counter = Counter()
     for spec in args.files:
+        print(f"reading {describe(spec, args.repo)}", file=sys.stderr)
         total.update(contract(read_source(spec, args.repo)))
     print("\n".join(render_contract(total)))
     return 0
 
 
 def cmd_contract_diff(args: argparse.Namespace) -> int:
+    texts: dict[str, list[str]] = {}
+    for side, specs in (("before", args.before), ("after", args.after)):
+        for spec in specs:
+            print(f"{side}: {describe(spec, args.repo)}", file=sys.stderr)
+        texts[side] = [read_source(spec, args.repo) for spec in specs]
+    if texts["before"] == texts["after"]:
+        print("NOTHING COMPARED: before and after are the same text. Check the --after path and --repo.")
+        return 2
     before: Counter = Counter()
     after: Counter = Counter()
-    for spec in args.before:
-        before.update(contract(read_source(spec, args.repo)))
-    for spec in args.after:
-        after.update(contract(read_source(spec, args.repo)))
+    for text in texts["before"]:
+        before.update(contract(text))
+    for text in texts["after"]:
+        after.update(contract(text))
     diff = list(difflib.unified_diff(render_contract(before), render_contract(after), "before", "after", lineterm=""))
     if diff:
         print("\n".join(diff))
@@ -630,7 +653,10 @@ def _module_paths(args: argparse.Namespace) -> list[tuple[str, str]]:
                 out.append((path, f"git:{args.rev}:{path}"))
         return sorted(out)
     for top in args.paths:
-        parent = os.path.dirname(os.path.abspath(top))
+        top = resolve(top, args.repo)
+        if not os.path.isdir(top):
+            sys.exit(f"{top}: not a directory; nothing scanned")
+        parent = os.path.dirname(top)
         for root, subdirs, files in os.walk(top):
             subdirs[:] = sorted(s for s in subdirs if not s.startswith(".") and s.lower() not in SKIP_DIRS)
             for fname in sorted(files):
@@ -681,7 +707,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--repo", help="git repository for git:REV:PATH arguments and scan --rev (default: cwd)")
+    parser.add_argument("--repo", help="directory that relative paths, git:REV:PATH and scan --rev refer to (default: cwd)")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("report", help="framework constructs per file")
@@ -693,7 +719,7 @@ def main() -> int:
     p.add_argument("files", nargs="+")
     p.set_defaults(func=cmd_contract)
 
-    p = sub.add_parser("contract-diff", help="diff two contracts; exit 1 when they differ")
+    p = sub.add_parser("contract-diff", help="diff two contracts; exit 1 when they differ, 2 when both are the same text")
     p.add_argument("--before", nargs="+", required=True)
     p.add_argument("--after", nargs="+", required=True)
     p.set_defaults(func=cmd_contract_diff)

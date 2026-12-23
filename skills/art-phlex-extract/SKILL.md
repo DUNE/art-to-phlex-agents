@@ -199,10 +199,13 @@ python3 $S/check_purity.py <algorithm .h and .cxx files>
 python3 $S/art_inventory.py --repo <worktree> contract-diff \
     --before git:<base>:<module path> [git:<base>:<header path>] \
     --after <module.cc> [header]
-python3 $S/art_inventory.py contract <module.cc> [header] > <notes>/contract.after.txt
+python3 $S/art_inventory.py --repo <worktree> contract <module.cc> [header] > <notes>/contract.after.txt
 git -C <worktree> add -N <new files>        # so the patch includes them; this is not a commit
 git -C <worktree> diff <base> > <notes>/extraction.patch
 ```
+
+With `--repo`, relative paths are inside the worktree. Check the paths `contract-diff` lists.
+`NOTHING COMPARED` (exit status 2) means it read the same text twice, so fix the paths.
 
 Purity must show zero errors. The contract diff must be empty, or every line must be
 explained in notes section 5 (for example a default written `5.` instead of `5.0`, which is
