@@ -1,7 +1,7 @@
 # Framework and domain logic separation
 
 Condensed from *Migrating to Phlex*, chapter "Framework and Domain Logic Separation"
-(phlex-examples `migration/doc/preparation.rst`, commit 5df307b). Code blocks are quoted
+(phlex-examples `migration/doc/preparation.rst`, commit 41db716). Code blocks are quoted
 from the guide.
 
 The goal is to remove, reduce, or isolate art concepts that would otherwise leak into

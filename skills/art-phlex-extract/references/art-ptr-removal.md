@@ -1,7 +1,7 @@
 # Removing `art::Ptr` from LArSoft modules
 
 Appendix A of *Migrating to Phlex* (phlex-examples `migration/doc/art_ptr_removal.rst`,
-commit 5df307b). The Phlex team wrote it as an AI memory file, so it is reproduced nearly
+commit 41db716). The Phlex team wrote it as an AI memory file, so it is reproduced nearly
 verbatim. Apply the rules mechanically, but still review every case that touches written
 associations, `.key()` chaining, or pointers stored beyond the event.
 

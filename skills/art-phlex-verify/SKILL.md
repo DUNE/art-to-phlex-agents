@@ -159,7 +159,7 @@ Look specifically for:
   to the algorithm's target. With `art_make`, `.cxx` files are globbed at configure time, so a
   fresh CMake configure is needed.
 - The algorithm library is an ordinary shared library that a future Phlex plugin can link
-  (the v0.4 example uses `SHARED` for algorithms, `MODULE` for plugins). Algorithm headers do
+  (the Phlex example uses `SHARED` for algorithms, `MODULE` for plugins). Algorithm headers do
   not use constructs removed in C++20 or C++23, since Phlex builds as C++23.
 
 ### 6. Guide conformance
@@ -170,7 +170,8 @@ Look specifically for:
 - Binding plan plausible: node shapes and layers fit the code, blockers named, concurrency
   consistent with any warnings from `check_purity.py`. Also: unfold registration uses layer
   then concurrency; filters are planned as `predicate`; fold state is move-constructible and
-  finalisation is planned as `send()` or a transform; shared helpers that are not re-entrant
+  finalisation is planned as `send()` or a transform; creator, layer and suffix names are
+  valid Phlex identifiers; shared helpers that are not re-entrant
   are either `serial` or a named serialized resource; algorithm inputs are const.
 - Phlex-era home (DUNE modules): the plan names a repository from
   `$KIT/skills/art-phlex-extract/references/dune-repo-map.md` or gives candidates with the

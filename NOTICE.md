@@ -3,7 +3,7 @@
 The following files condense and quote the *Migrating to Phlex* guide and the
 `gauss_hit_finder` example from
 [Framework-R-D/phlex-examples](https://github.com/Framework-R-D/phlex-examples)
-(`migration/`, commit `5df307b`, 2026-09-14; guide version 0.1.alpha dated 2026-09-09):
+(`migration/`, commit `41db716`, 2026-12-18; guide version 0.1.alpha dated 2026-09-09):
 
 - `skills/art-phlex-extract/references/separation.md`
 - `skills/art-phlex-extract/references/extraction.md`
@@ -16,9 +16,9 @@ under the Apache License, Version 2.0 (<https://www.apache.org/licenses/LICENSE-
 The files above are modified (condensed, reorganised, annotated with kit notes) and are not
 the version distributed by Fermilab.
 
-`references/binding-crosswalk.md` was also checked against Phlex v0.4.1
-([Framework-R-D/phlex](https://github.com/Framework-R-D/phlex), tag `v0.4.1`, 2026-09-30) and
-phlex-examples branch `phlex-v0.4` (commit `c55bbfc`), both under the same copyright and
+`references/binding-crosswalk.md` was also checked against Phlex v0.5.0
+([Framework-R-D/phlex](https://github.com/Framework-R-D/phlex), tag `v0.5.0`, 2026-12-22) and
+phlex-examples branch `phlex-v0.5` (commit `ac0c289`), both under the same copyright and
 licence.
 
 The worked examples in `examples/dunereco-DisambigFromSpacePoints-v0/` and `-v1/`, and the

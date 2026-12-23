@@ -5,8 +5,8 @@
 | Repository and base | `<repo>` @ `<sha>` (`<branch>`) |
 | Module | `<path>` (art::`<EDProducer / EDFilter / EDAnalyzer>`) |
 | Working tree | `<worktree path>`, branch `<branch>` |
-| Guide | phlex-examples `migration/doc` @ 5df307b (v0.1.alpha, 2026-09-09) |
-| Phlex target | v0.4.1 (phlex-examples `phlex-v0.4`) |
+| Guide | phlex-examples `migration/doc` @ 41db716 (v0.1.alpha, 2026-09-09) |
+| Phlex target | v0.5.0 (phlex-examples `phlex-v0.5`) |
 | Phlex-era home | `<DUNE/dune-... repository, two candidates and the deciding question, or "LArSoft (upstream)">` |
 | Kit | art-to-phlex-agents @ `<git -C $KIT describe --always --dirty>` |
 | Model | `<extractor model>` |

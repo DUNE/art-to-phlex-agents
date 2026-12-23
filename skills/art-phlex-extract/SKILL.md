@@ -243,8 +243,8 @@ and decisions that need a human.
 | reading art, LArSoft, Geant4 or Wire-Cell source and headers of the release's versions | `references/source-on-cvmfs.md` |
 | what other modules and later stages read from this module (`art_graph.py impact`) | `references/chain-contract.md` |
 
-Guide source: phlex-examples `migration/doc` at commit 5df307b (guide v0.1.alpha,
+Guide source: phlex-examples `migration/doc` at commit 41db716 (guide v0.1.alpha,
 2026-09-09), <https://framework-r-d.github.io/phlex-examples/>. When the guide and these
-references disagree, the guide wins; update the kit. The guide has not tracked Phlex API
-changes since v0.1.alpha, so the binding plan targets the release recorded in
-`references/binding-crosswalk.md` (Phlex v0.4.1).
+references disagree, the guide wins; update the kit. The guide does not cover every Phlex API
+change, so the binding plan targets the release recorded in
+`references/binding-crosswalk.md` (Phlex v0.5.0).
