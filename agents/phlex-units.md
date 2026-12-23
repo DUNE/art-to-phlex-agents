@@ -1,6 +1,6 @@
 ---
 name: phlex-units
-description: Inventories the physical quantities at an extracted art module's boundary and what the DUNE system-of-units proposal would need in phase 2, following the art-phlex-units skill, and writes UNITS.md. Reads only. Use after phlex-extractor, in parallel with the verifier and the reviewer.
+description: Inventories the physical quantities at an extracted art module's boundary and what the adopted DUNE system of units needs in phase 2, following the art-phlex-units skill, and writes UNITS.md. Reads only. Use after phlex-extractor, in parallel with the verifier and the reviewer.
 tools: Read, Write, Bash, Grep, Glob
 model: haiku
 effort: medium

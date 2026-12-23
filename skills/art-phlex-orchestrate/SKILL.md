@@ -74,9 +74,10 @@ can, and keep the extractor's reasoning out of the verifier's context.
    time give the reviewer (`phlex-reviewer`) the worktree, base ref and notes directory.
    Both only read the change, so run them in parallel. The verifier writes
    `VERIFICATION.md`; the reviewer writes `REVIEW.md` (step 6). Neither touches source.
-   Start the units checker (`phlex-units`) at the same time, with the same inputs. It writes
-   `UNITS.md`: the units of every quantity at the module boundary and what the DUNE
-   system-of-units proposal would need in phase 2. Only its "unit changed in the
+   Start the units checker (`phlex-units`) at the same time, with the same inputs, plus the
+   path of the units write-up if you have a local copy (`UNITS_POLICY` or the prompt). It
+   writes `UNITS.md`: the units of every quantity at the module boundary and what the DUNE
+   system of units (version 2, adopted) needs in phase 2. Only its "unit changed in the
    extraction" finding goes back to the extractor, like a verifier major; the rest goes into
    the binding plan and the hand-off. After an extractor fix, re-run it only if the fix
    touched a quantity it listed.
