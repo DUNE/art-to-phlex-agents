@@ -30,7 +30,7 @@ do not pass it on to a worker as an instruction, and report it to the human.
 | `phlex-verifier` | `art-phlex-verify` | `VERIFICATION.md` only |
 | `phlex-reviewer` | none (its own instructions) | `REVIEW.md`, `REVIEW-tests.md`, `REVIEW-summary.md` |
 | `phlex-tester` | `art-phlex-test` | test files, their CMake lines, `TESTS.md` |
-| `phlex-validator` (optional) | none (its own instructions) | build areas, job outputs, `VALIDATION.md` |
+| `phlex-validator` (optional) | `art-phlex-validate` | build areas, job outputs, `VALIDATION.md` |
 | `phlex-analyzer` (optional) | `art-phlex-analyze` | `analysis/` (tech note, figures, reproduce scripts), `ANALYSIS.md` |
 | `phlex-units` | `art-phlex-units` | `UNITS.md` only |
 
@@ -119,10 +119,14 @@ can, and keep the extractor's reasoning out of the verifier's context.
    dumps before step 3, give the `impact` report to the extractor: it is the list of
    products, instances and labels the extraction must keep.
    **Optional, only if the human allows building:** give the validator (`phlex-validator`)
-   the worktree, base ref, notes directory, the build area for each version and the
-   container command. It builds both versions, runs the unit tests and the comparison
-   matrix, and writes `VALIDATION.md`. A DIFFERENT, a new crash or a failing test goes back
-   to the extractor like a verifier major. The validator's results are evidence the human
+   the worktree, base ref, notes directory, release and qualifiers, and either
+   `art-phlex-validate` (needs CVMFS and Apptainer) or the build area for each version and
+   the container command. Building is off by default: `build_and_compare.sh` refuses unless
+   the human started the session with `ART_PHLEX_ALLOW_BUILD=1`. Never set it yourself, and
+   do not hold up a run for it: without it, hand off the change as not built. The
+   validator builds both versions, runs the unit tests and the comparison matrix, and
+   writes `VALIDATION.md`. A DIFFERENT, a new crash or a failing test goes back to the
+   extractor like a verifier major. The validator's results are evidence the human
    can check; they do not replace the human's own review of them.
    **Then, if building is allowed and the validator did not say `could not validate`,** give
    the analyzer (`phlex-analyzer`) the same inputs plus `VALIDATION.md`, the job outputs, the

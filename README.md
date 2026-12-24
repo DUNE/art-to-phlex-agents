@@ -133,8 +133,8 @@ Start with:
 
 The change itself is left uncommitted in the worktree. Then:
 
-1. **Build and test it.** Only the validator builds, and only when you allow it. Otherwise
-   build both versions yourself, run the unit tests, and run the before-and-after
+1. **Build and test it.** Only the validator builds, and only when you allow it (see
+   [Building is optional](#building-is-optional)). Otherwise build both versions yourself, run the unit tests, and run the before-and-after
    comparison the manager prepared (`art_compare.py` and `art_physics.py`). Compare on the
    same platform: SL7 and EL9 builds of the same code can differ in the last digits.
 2. **Commit and push to your fork** once the summary review says `ship`. End each commit
@@ -152,6 +152,22 @@ The change itself is left uncommitted in the worktree. Then:
    the DUNE Software Lead and Code Management. The hand-off's **Where the change goes**
    section gives the commands for each option.
 
+## Building is optional
+
+The kit does not build anything unless you ask. A run without building ends with a change
+that agents have checked by reading, marked as not built.
+
+To let the validator build and compare the module before and after, you need Linux with CVMFS
+and Apptainer. Start the session with:
+
+```bash
+ART_PHLEX_ALLOW_BUILD=1 claude --add-dir /cvmfs --add-dir ~/art-phlex-builds
+```
+
+It uses Fermilab's SL7 image from CVMFS, with `mrb` and `lar`; there is no container to make.
+[Build LArSoft and DUNE code on your own machine](skills/art-phlex-validate/references/local-build.md)
+explains the set-up from nothing, and gives the commands to build by hand.
+
 ## What's inside
 
 | Path | Contents |
@@ -160,6 +176,7 @@ The change itself is left uncommitted in the worktree. Then:
 | `skills/art-phlex-orchestrate/` | the manager's steps; `check_shareable.py` and `render_report.py` |
 | `skills/art-phlex-extract/` | the phase-1 skill: references condensed from the guide, LArSoft and DUNE patterns, templates, scripts |
 | `skills/art-phlex-verify/`, `art-phlex-test/`, `art-phlex-units/`, `art-phlex-analyze/` | the verifier, tester, units checker and analyzer |
+| `skills/art-phlex-validate/` | optional: the scripts and guide for building in the SL7 container |
 | `skills/plain-language/`, `explain-ste/`, `dune-pr-disclosure/` | the writing style for the summary and hand-off (ISO 24495-1), a stricter ASD-STE100 style on request, and the AI disclosure; copied from the DUNE marketplace |
 | `agents/` | Claude Code subagent definitions for the seven workers |
 | `.claude/settings.json`, `hooks/` | deny and ask rules, for a clone and for a plugin install |
@@ -187,8 +204,8 @@ agent. The kit tells every agent to treat source, comments, FHiCL and notes as d
 report instructions it finds there.
 
 In Claude Code, `.claude/settings.json` (Methods A and B) or `hooks/guard.py` (Method C)
-denies commits, pushes, `gh`, web tools, network and grid-copy commands, and reads of SSH
-keys, grid proxies and Kerberos tickets, and asks before fetches, builds and inline scripts.
+denies commits, pushes, `gh`, web tools, network and grid-copy commands, reads of SSH keys,
+grid proxies and Kerberos tickets, and setting `ART_PHLEX_ALLOW_BUILD`, and asks before fetches, builds and inline scripts.
 The hook acts only in migration sessions (a `phlex-extract/` branch, a kit clone, a kit
 subagent, or `ART_PHLEX_GUARD=1`). With Method B, `install.sh` links the settings in as
 `.claude/settings.local.json` if the project has none; otherwise merge the `permissions`

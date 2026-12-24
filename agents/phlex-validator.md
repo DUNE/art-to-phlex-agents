@@ -20,6 +20,12 @@ the kit is installed as a plugin). If neither names a directory that contains `A
 stop and say so; do not guess a path. In shell commands, write the path out or start the
 command with `KIT=<path>`; the variable may not be set in your shell.
 
+If building is allowed and you have CVMFS and Apptainer, use the kit's own tool: read
+`$KIT/skills/art-phlex-validate/SKILL.md` and follow it. It covers steps 1 to 5 below, with
+an area under `~/art-phlex-builds` in place of the build areas and container command. If it
+says that building is off, stop and report that; never set `ART_PHLEX_ALLOW_BUILD` yourself.
+Otherwise, use the build areas and container command you were given.
+
 ## Rules
 
 - Never edit the module, the algorithm files or the tests. If something does not build or
@@ -48,6 +54,7 @@ command with `KIT=<path>`; the variable may not be set in your shell.
    combination change the counts from production?), repeatability (base twice), and one
    positive control. For the positive control, change one constant in a copy of the
    extracted area, never in the worktree, and confirm the comparison reports DIFFERENT.
+   With `build_and_compare.sh`, this is `controls/*.patch`, and it needs at least three.
 6. Check the contract with other modules: for the production job, make the stage graph
    with each build (`art_graph.py stage`, with the `--debug-config` dump and the
    `eventdump` lists of the input and of a one-event output) and run `art_graph.py diff`.
