@@ -1,6 +1,6 @@
 {
   "name": "art-to-phlex",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Phase 1 of an art-to-Phlex migration for one art module: separate and extract the algorithm, verify, review, test and (if allowed) validate, with a written binding plan. A manager skill and seven subagents; the kit's deny and ask rules apply in migration sessions only.",
   "author": {
     "name": "Gavin S. Davies"
