@@ -30,6 +30,7 @@
       "Bash(xrdcp:*)",
       "Bash(ifdh:*)",
       "Bash(gfal-copy:*)",
+      "Bash(*ART_PHLEX_ALLOW_BUILD=*)",
       "WebFetch",
       "WebSearch",
       "Read(~/.ssh/**)",
@@ -63,7 +64,8 @@
       "Bash(clang++:*)",
       "Bash(clang:*)",
       "Bash(art:*)",
-      "Bash(lar:*)"
+      "Bash(lar:*)",
+      "Bash(*sl7_shell.sh*)"
     ]
   }
 }

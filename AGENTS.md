@@ -49,7 +49,7 @@ phase, once Phlex can run the experiment's workflows. The binding plan targets P
 | Verifier | `skills/art-phlex-verify/SKILL.md` | strong reasoning, ideally a different model from the extractor | its report only |
 | Reviewer | `agents/phlex-reviewer.md` | strong reasoning; a mid-tier model for the test and summary reviews | `REVIEW.md`, `REVIEW-tests.md`, `REVIEW-summary.md` only |
 | Tester | `skills/art-phlex-test/SKILL.md` | a mid-tier model; expected values are traced, not invented | test files, their CMake lines, `TESTS.md` |
-| Validator (optional) | `agents/phlex-validator.md` | a mid-tier model at medium effort; it runs commands and reads results | build areas, job outputs, `VALIDATION.md`; never source |
+| Validator (optional) | `agents/phlex-validator.md`, `skills/art-phlex-validate/SKILL.md` | a mid-tier model at medium effort; it runs commands and reads results | build areas, job outputs, `VALIDATION.md`; never source |
 | Analyzer (optional) | `skills/art-phlex-analyze/SKILL.md` | a strong model at high effort; it works out intent from the original, writes jobs and figures | `analysis/` and `ANALYSIS.md`; never source |
 | Units checker | `skills/art-phlex-units/SKILL.md` | a small model; it fills an evidence-cited table against the units proposal | `UNITS.md` only |
 
@@ -80,7 +80,8 @@ reach a session started inside an experiment repository after `install.sh`.
 - **Nothing event-scoped outlives the event**: no `art::Handle` members, no cached products.
 - **The human sets the build policy.** Without explicit permission, agents do not compile;
   with it, only the validator builds (and the analyzer, for its positive-control copy
-  only), and only inside the container it was given.
+  only), and only inside the container it was given. The human allows it by starting the
+  session with `ART_PHLEX_ALLOW_BUILD=1`; agents never set that variable.
   In Claude Code, the kit's `.claude/settings.json` backs this up: it denies `git commit`,
   `git push`, `gh`, network tools and reads of credential files, and asks before fetches,
   build tools (`make`, `cmake`, `ctest`, `mrb`, `spack`, compilers) and inline scripts. A
@@ -116,6 +117,7 @@ skills/art-phlex-orchestrate/ manager workflow
 skills/art-phlex-extract/     pass-1 skill: SKILL.md, references/, scripts/, templates/
 skills/art-phlex-verify/      static verification skill
 skills/art-phlex-test/        characterization unit tests for the extracted algorithm
+skills/art-phlex-validate/    optional: build before and after in the SL7 container and compare
 skills/art-phlex-analyze/     tech note: how the original works, evidence the port reproduces it
 skills/plain-language/        writing style for SUMMARY.md and the hand-off (ISO 24495-1)
 skills/explain-ste/           stricter ASD-STE100 style, on request

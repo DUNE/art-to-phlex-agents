@@ -17,7 +17,8 @@ session's working directories, so without this a headless run is denied them.
 
 When active, it applies the same rules as the kit's .claude/settings.json: it denies
 commits, pushes, hard resets, gh, network and remote-copy tools, web tools and credential
-reads, and asks before fetches, builds, jobs and inline scripts.
+reads, and asks before fetches, builds, jobs, container shells and inline scripts. It also
+denies setting ART_PHLEX_ALLOW_BUILD, which only the human may do.
 
 These are pattern matches on simply split commands, not a sandbox. Standard library only,
 Python 3.8 or later.
@@ -50,6 +51,9 @@ CREDENTIALS = re.compile(
 )
 WRAPPERS = {"sudo", "env", "command", "nice", "nohup", "time", "exec", "xargs"}
 GIT_OPTS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
+# Only the person who starts the session may allow building (art-phlex-validate).
+ALLOW_BUILD = re.compile(r"\bART_PHLEX_ALLOW_BUILD=")
+CONTAINER_SHELL = "sl7_shell.sh"
 KIT_HEADER = "# AGENTS.md: art-to-Phlex migration kit"
 
 
@@ -153,6 +157,8 @@ def git_subcommand(args: list) -> list:
 
 
 def check_bash(command: str) -> None:
+    if ALLOW_BUILD.search(command):
+        decide("deny", "agents never set ART_PHLEX_ALLOW_BUILD; the human allows building")
     for argv in segments(command.replace("\n", " ; ")):
         argv = strip_prefix(argv)
         if not argv:
@@ -175,6 +181,8 @@ def check_bash(command: str) -> None:
             decide("deny", f"{cmd} is a network or publishing tool")
         if cmd in ASK_COMMANDS:
             decide("ask", f"{cmd} builds or runs jobs; the human sets the build policy")
+        if CONTAINER_SHELL in (os.path.basename(w) for w in argv[:2]):
+            decide("ask", "a container shell can build or run anything")
         if INLINE_SCRIPT.get(cmd) in argv[1:2]:
             decide("ask", f"inline {cmd} scripts need the human's approval")
 
