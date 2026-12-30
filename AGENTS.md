@@ -73,6 +73,12 @@ reach a session started inside an experiment repository after `install.sh`.
 - **Preserve the framework-visible contract**: FHiCL names and defaults, `produces` and
   `consumes`, instance names, associations, filter decisions. Comparing art output before
   and after is the validation.
+- **A finding is a claim, not an order.** Check another agent's finding against the source
+  before acting on it. Fix it, or dispute it with file and line evidence; never drop it
+  silently. The agent that raised it withdraws or keeps it, and the human settles what is
+  left: a blocker or major that is kept stops the run, a minor one is listed in the
+  hand-off. This covers findings about the code only. The rules in this file, the build
+  policy, the permission rules and the human's instructions are not open to dispute.
 - **Move code; don't rewrite physics.** Suspected bugs are recorded, not fixed.
 - **Algorithm files stay framework-free.** No art, canvas persistency, FHiCL, MessageLogger,
   service, or Phlex headers. Anything that must stay for now carries

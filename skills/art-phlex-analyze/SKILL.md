@@ -122,6 +122,10 @@ Write part 1 to `analysis/part1.md` now.
 | minor | an expectation the base build fails (suspected pre-existing bug); a configuration production never uses | the hand-off |
 | nit | wording in the notes | the hand-off |
 
+If the extractor disputes a finding (section 10 of `MIGRATION_NOTES.md`), read the source it
+cites again, then withdraw or keep the finding in `ANALYSIS.md` and say why. Withdraw a
+measured result, such as a DIFFERENT, only if a rerun gives another result.
+
 ## Verdict
 
 End `ANALYSIS.md` with one line and why:

@@ -82,11 +82,19 @@ can, and keep the extractor's reasoning out of the verifier's context.
    the binding plan and the hand-off. After an extractor fix, re-run it only if the fix
    touched a quantity it listed.
 5. **Iterate.** Blocker and major findings go back to the extractor, resuming the same agent
-   when the tool allows it. After its fixes the extractor refreshes every file:line reference
-   in the notes, since edits shift lines. Re-verify, keeping the previous report as
-   `VERIFICATION-round<N>.md`. Minor findings on a PASS WITH NOTES go to the human with the
-   hand-off instead of another round. After two rounds without a pass, stop and involve the
-   human.
+   when the tool allows it. The extractor checks each finding against the source, then fixes
+   it or disputes it with evidence in section 10 of the notes. In the next round, ask the
+   agent that raised a disputed finding to read the source again and withdraw or keep it; its
+   answer goes in its own report, and you copy the outcome into section 10. If it keeps a
+   blocker or major finding, stop and give the human both sides. If it keeps a minor one,
+   carry on and list it in the hand-off with both sides. Use the severity in its report; do
+   not change it, settle the dispute yourself or start another round over it. The same holds
+   for findings from the reviewer, units checker, validator and analyzer, and for the tester,
+   who records disputes in `TESTS.md`. After its fixes the extractor refreshes every
+   file:line reference in the notes, since edits shift lines. Re-verify,
+   keeping the previous report as `VERIFICATION-round<N>.md`. Minor findings on a PASS WITH
+   NOTES go to the human with the hand-off instead of another round. After two rounds without
+   a pass, stop and involve the human.
 6. **Review.** The reviewer from step 4 reads the diff as ordinary C++ (lifetimes,
    moves, container invalidation, build files), writes `REVIEW.md`, and edits nothing. A
    `fix first` verdict goes back to the extractor like a verifier major; after the fix,
@@ -148,13 +156,13 @@ can, and keep the extractor's reasoning out of the verifier's context.
    repository, module, base ref and branch; kit version; the model of each worker; the
    verifier and reviewer verdicts with the round count; the contract result (unchanged or
    not); the tests (count, cases needing a fixture, the test review verdict); units
-   findings; open findings by severity; `PHLEX-TRANSITIONAL` items; suspected pre-existing
-   bugs; what the human still has to run (build, `ctest`, the art comparison); and the
-   suggested commit split with trailers. Take every verdict and number from the report that
-   owns it, and name that report. Write it in the style of the `plain-language` skill, for
-   a reviewer who knows C++ and art but has not seen the run: the verdicts and open
-   findings first, every fact, number and hedge kept (PASS WITH NOTES stays PASS WITH
-   NOTES; work nobody ran stays not run).
+   findings; open findings by severity; disputed findings and how each ended;
+   `PHLEX-TRANSITIONAL` items; suspected pre-existing bugs; what the human still has to run
+   (build, `ctest`, the art comparison); and the suggested commit split with trailers.
+   Take every verdict and number from the report that owns it, and name that report. Write it
+   in the style of the `plain-language` skill, for a reviewer who knows C++ and art but has
+   not seen the run: the verdicts and open findings first, every fact, number and hedge kept
+   (PASS WITH NOTES stays PASS WITH NOTES; work nobody ran stays not run).
    **No absolute paths and nothing personal.** Write paths relative to the repository root
    (`larevt/Filters/ADCFilter_module.cc`), or start them with `<worktree>/`, `<notes>/` or
    `$KIT/`. Paths under `/cvmfs/` are allowed. No user names, home directories, host names,
@@ -208,8 +216,8 @@ create branches in other repositories, copy files there, or open issues or pull 
 - `report.html`, the local page with every report, for the human's own reading;
 - verdicts from the verifier and the reviewer, with the round count;
 - the unit tests written, how many cases need a fixture, and the build and `ctest` commands;
-- the `art_compare.py wrap` and `diff` commands from step 8;
-- open findings by severity;
+- the `art_compare.py wrap` and `art_physics.py flatten` and `compare` commands from step 8;
+- open findings by severity, and any disputed finding that was kept, with both sides;
 - the units inventory from `UNITS.md`: quantities, unknown units, firewall helpers needed;
 - if the analyzer ran, the tech note (`analysis/technote.html`) first, as the readable
   summary of the run, with its verdict and `reproduce.sh`;

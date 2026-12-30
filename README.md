@@ -112,9 +112,11 @@ work to subagents:
 | Validator (optional) | Only if you allow building: builds both versions in a container and runs the comparison | `VALIDATION.md` |
 | Analyzer (optional) | After the validator: a tech note on how the original works and evidence the extraction reproduces it | `analysis/`, `ANALYSIS.md` |
 
-Blocker and major findings go back to the extractor; after two failed rounds the manager
-stops and asks you. At the end the manager writes `SUMMARY.md`, the reviewer checks it, and
-the manager renders a local `report.html`.
+Blocker and major findings go back to the extractor, which fixes them or disputes them with
+evidence. The manager stops and asks you after two failed rounds, or when a disputed blocker
+or major finding is not settled; a disputed minor one is listed in the hand-off. At the end
+the manager writes `SUMMARY.md`, the reviewer checks it, and the manager renders a local
+`report.html`.
 
 Each subagent's model and effort are the `model:` and `effort:` lines in `agents/<role>.md`.
 To change them for one run, tell the manager ("run the reviewer on Sonnet"); for every run,

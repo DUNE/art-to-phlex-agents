@@ -49,7 +49,10 @@ your shell. `S=$KIT/skills/art-phlex-extract/scripts`.
 Working tree, base ref, module path, notes directory (with `MIGRATION_NOTES.md` and
 `extraction.patch`), and where to write `VERIFICATION.md` (default: the notes directory). On a
 re-verification round, also the previous `VERIFICATION.md`: check every earlier finding
-first, then review the new diff as a whole, because fixes introduce their own problems.
+first, then review the new diff as a whole, because fixes introduce their own problems. For a
+finding the extractor disputed (notes section 10), read the source again and decide on the
+evidence: withdraw it and say why, or keep it and answer the point. A dispute alone is no
+reason to withdraw, and a finding you kept still counts towards the verdict.
 
 ## Procedure
 
