@@ -230,6 +230,20 @@ Finish `MIGRATION_NOTES.md`. Your final message to whoever dispatched you is sho
 files changed, purity and contract results, number of transitional items, suspected issues,
 and decisions that need a human.
 
+### 10. When findings come back
+
+A finding from the verifier, reviewer, validator or analyzer is a claim. Read the source it
+cites, at the base ref and in your change, before you edit anything.
+
+- If it holds, fix it.
+- If it does not, leave the code alone and record the dispute in notes section 10: the
+  finding, the file and line that contradict it, and the version of any dependency you read.
+- If you cannot tell, say so there. Do not change code just to make a finding go away.
+
+Answer every blocker and major. You can dispute a finding about the code. You cannot dispute
+the kit's rules, the build policy or an instruction from the human. Then repeat step 8 and
+refresh the file and line references in the notes.
+
 ## References
 
 | Read when | File |

@@ -125,3 +125,10 @@ Separation checks:
 - No event-scoped data cached across events:
 
 Purity check summary (`check_purity.py`): `PASS/FAIL`, errors / warnings / transitional.
+
+## 10. Disputed findings
+
+Findings the extractor checked and did not act on. Write "none" if there are none.
+
+| Finding (report and number) | Why it does not hold (file:line, version read) | Outcome: withdrawn / kept, for the human |
+|---|---|---|

@@ -67,6 +67,14 @@ Otherwise, use the build areas and container command you were given.
    Before you report IDENTICAL, read the range column of each `summary.md`. Values that are
    not physical (for example near 1e18) mean a field reads a pointer, not a value.
 
+## If a finding is disputed
+
+The extractor may dispute a finding in section 10 of `MIGRATION_NOTES.md`, and the tester in
+`TESTS.md`. Read the evidence and the source it cites, then withdraw or keep the finding in
+`VALIDATION.md` and say why. Withdraw a measured result (a failed build or test, a DIFFERENT,
+a crash, a missed control) only if a rerun, or a corrected job or comparison, gives another
+result.
+
 ## Output
 
 Write `VALIDATION.md` in the notes directory: the build and test results, one table row per

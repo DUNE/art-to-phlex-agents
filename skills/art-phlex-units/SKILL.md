@@ -112,6 +112,9 @@ If the extraction changed a unit, a conversion, or the numeric type of a quantit
 as **major**: phase 1 must not change behaviour. The manager sends it back to the extractor
 like a verifier major. Everything else in `UNITS.md` is for the binding plan and phase 2.
 
+If the extractor disputes the finding (section 10 of `MIGRATION_NOTES.md`), read both versions
+of the line again, then withdraw or keep the finding in `UNITS.md` and say why.
+
 ## Pre-existing problems
 
 A unit mismatch or a lossy conversion already present in the base (for example a `float`

@@ -19,7 +19,6 @@ Examples:
 
   art_compare.py wrap standard_reco_protodunehd_MC.fcl --prefix before -n 20 \\
       --set physics.producers.hitpdune.MoveLeftovers=\\"drop\\" > before.fcl
-  art_compare.py diff before_art.root after_art.root --branch 'recob::Hit' --branch 'Assns'
   art_compare.py diff before_hist.root after_hist.root --tree hitpdune/hitstats
 """
 
